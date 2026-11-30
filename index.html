@@ -1183,6 +1183,55 @@ body.present .site-foot,body.viewing .site-foot{display:none}
 .legal-links a{color:inherit}
 .auth-foot p{margin:0 0 .3rem}
 .menu .set-copy{padding:.1rem .6rem .5rem;font-size:.72rem;color:var(--muted)}
+/* ---------- first-time tour, sub plan tour and Getting started (see the tour code near the end) ---------- */
+@keyframes ftPulse{0%{box-shadow:0 0 0 0 rgba(253,186,116,.85)}70%{box-shadow:0 0 0 12px rgba(253,186,116,0)}100%{box-shadow:0 0 0 0 rgba(253,186,116,0)}}
+.ft-hl{position:fixed;z-index:2300;border-radius:12px;pointer-events:none;box-shadow:0 0 0 200vmax rgba(10,20,30,.55);transition:left .3s,top .3s,width .3s,height .3s}
+.ft-hl::after{content:"";position:absolute;inset:-3px;border:3px solid #FDBA74;border-radius:14px;animation:ftPulse 1.8s ease-out infinite}
+.ft-hl.ft-none{width:0 !important;height:0 !important;left:50% !important;top:50% !important}
+.ft-hl.ft-none::after{display:none}
+.ft-pop{position:fixed;z-index:2350;width:min(21rem,calc(100vw - 1.5rem));background:var(--chrome);color:var(--ink);border-radius:14px;box-shadow:0 18px 40px rgba(10,20,30,.32);padding:1rem 1.1rem .9rem;display:flex;flex-direction:column;gap:.55rem;transition:left .3s,top .3s}
+.ft-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.78rem;font-weight:600;color:var(--muted)}
+.ft-link{border:0;background:none;padding:.2rem;font:inherit;font-size:.82rem;color:var(--muted);text-decoration:underline;cursor:pointer}
+.ft-pop h3{margin:0;font-size:1.2rem;line-height:1.25}
+.ft-pop p{margin:0;font-size:.95rem;line-height:1.45}
+.ft-hint{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:700;color:#9A3412;background:#FFF4EC;border-radius:.5rem;padding:.45rem .6rem}
+.ft-hint[hidden]{display:none}
+.ft-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.2rem}
+.ft-dots{display:flex;gap:4px;align-items:center}
+.ft-dots i{width:7px;height:7px;border-radius:4px;background:var(--line)}
+.ft-dots i.done{background:#0F766E}
+.ft-dots i.cur{width:16px;background:var(--accent)}
+.ft-btns{display:flex;gap:.4rem}
+.ft-modal{position:fixed;inset:0;z-index:2400;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:1rem}
+.ft-modal[hidden]{display:none}
+.ft-card{width:min(29rem,100%);background:var(--chrome);color:var(--ink);border-radius:20px;padding:1.8rem 1.8rem 1.4rem;box-shadow:0 24px 60px rgba(10,20,30,.35);display:flex;flex-direction:column;gap:1rem;align-items:center;text-align:center}
+.ft-card h2{margin:0;font-size:1.75rem;letter-spacing:-.01em}
+.ft-card .ft-sub{margin:.25rem 0 0;color:var(--muted);font-size:1.02rem}
+.ft-card .ft-mark{width:56px;height:56px;border-radius:28px;background:#E6F4F1;display:grid;place-items:center;color:#0F766E}
+.ft-card .ft-mark svg{width:30px;height:30px}
+.ft-ask{width:100%;box-sizing:border-box;background:var(--chrome-2);border-radius:12px;padding:.8rem;display:flex;flex-direction:column;gap:.6rem;font-weight:600;font-size:.92rem}
+.ft-pills{display:flex;gap:.5rem;justify-content:center}
+.ft-pills button{min-width:6rem;height:2.5rem;border-radius:1.25rem;border:1px solid var(--line);background:var(--chrome);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.ft-pills button[aria-pressed="true"]{background:#0F766E;border-color:#0F766E;color:#fff}
+.ft-box{width:100%;box-sizing:border-box;background:var(--chrome-2);border-radius:12px;padding:.7rem .85rem;display:flex;align-items:center;gap:.7rem;text-align:left;font-size:.9rem;line-height:1.4}
+.ft-box svg{flex:0 0 auto;width:30px;height:30px;color:#0F766E}
+.ft-acts{display:flex;flex-direction:column;gap:.4rem;width:100%}
+.ft-acts .btn{justify-content:center;min-height:2.9rem;font-size:1rem}
+.ft-acts .ft-later{border:0;background:none;color:var(--ink);font:inherit;font-size:.95rem;min-height:2.6rem;cursor:pointer}
+.ft-check{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:1900;width:19rem;max-width:calc(100vw - 2rem);background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(10,20,30,.24);padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.ft-check[hidden],body.present .ft-check,body.viewing .ft-check{display:none}
+.ft-check-h{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+.ft-check-h b{font-size:1.05rem}
+.ft-check-h small{display:block;color:var(--muted);font-size:.8rem;margin-top:.15rem}
+.ft-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.ft-bar i{display:block;height:100%;background:#0F766E;transition:width .3s}
+.ft-items{display:flex;flex-direction:column;gap:2px}
+.ft-items button{display:flex;align-items:center;gap:.6rem;min-height:2.4rem;border:0;background:none;border-radius:8px;padding:.2rem .3rem;text-align:left;font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
+.ft-items button:hover{background:var(--chrome-2)}
+.ft-items .bx{flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;font-size:.8rem;font-weight:800;color:#fff}
+.ft-items .done .bx{background:#0F766E;border-color:#0F766E}
+.ft-items .done .lb{color:var(--muted);text-decoration:line-through}
+body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data-set="share"],body.ft-general .set-item[data-set="plan"],body.ft-general .set-item[data-set="reports"]{display:none !important}
 </style>
 </head>
 <body>
@@ -1453,6 +1502,7 @@ const uid = () => Math.random().toString(36).slice(2,10);
 /* g = the section of the Add note menu it's listed in (MENU_GROUPS, below the list) */
 const TYPES = {
   objective:{ label:"Objective", kind:"text", color:"lemon", w:44, h:24, text:"" },
+  donow:{ label:"Do Now / Warm-up", title:"Do Now", kind:"text", color:"mint", w:30, h:24, text:"" },
   agenda:{ label:"Agenda", kind:"list", color:"sky", w:30, h:44, items:["Do Now",""] },
   homework:{ label:"Homework", kind:"text", color:"rose", w:30, h:26, text:"" },
   reminder:{ label:"Reminder", kind:"text", color:"tangerine", w:26, h:20, text:"" },
@@ -1628,6 +1678,7 @@ function applySnapshot(json, pushTo){
   });
   next.active = cur.active;
   next.lessons = cur.lessons;   // Undo changes boards, never the saved-lessons library
+  ["tour", "planTour", "classroom", "checklist"].forEach(k => { next[k] = cur[k]; });   // or the tours and the classroom switch
   setState(next);
   lastSnap = json; lastKind = "";
   persist(); render(); refocus(f);
@@ -1667,6 +1718,7 @@ async function fetchRemote(){
 }
 async function onSignedIn(user){
   userId = user.id; userEmail = user.email || "";
+  tourAccountReady(false);   // the welcome tour waits for this account's boards to load
   hideAuth();
   const cached = readCache(cacheKey());
   const { remote, error } = await fetchRemote();
@@ -1688,6 +1740,7 @@ async function onSignedIn(user){
   loadReports();
   loadPlan().then(() => {   // Pro raises the document limits
     render();   // show or hide the "Pro" labels, and view-only boards, now that the plan is known
+    tourAccountReady();
     runPendingUpgrade();   // came from the pricing page's "Get Pro"
     // analytics: Supabase user id only (never the email); replay only in edit mode, never a shared view or Present
     try {
@@ -1778,6 +1831,7 @@ if (sb && !viewing){
     }
   });
   sb.auth.getSession().then(({ data }) => {
+    tourSessionChecked();
     if (EMAIL_LINK){ showAuth("confirm"); if (EMAIL_LINK.type === "recovery"){ $("authSub").textContent = "Tap the button below to continue resetting your password."; $("authSubmit").textContent = "Continue"; } return; }
     if (!data.session && !localStorage.getItem("swbats.skipLogin") && !/type=recovery/.test(location.hash)) showAuth("signin");
   });
@@ -3073,6 +3127,7 @@ function renderSettings(){
     ${setItem("expand", "Expand all notes")}
     ${setItem("collapse", "Minimize all notes")}
     ${b.ink && b.ink.length ? setItem("inkclear", "Clear the drawing", { ico:"ink" }) : ""}
+    ${ftSetItems()}
     <div class="set-sec">Backup and more</div>
     ${setItem("export", "Export all boards", { hint:"Saves a backup file" })}
     ${setItem("import", "Import boards", { hint:"From a backup file" })}
@@ -3091,7 +3146,7 @@ function renderSettings(){
       : `<div class="sync" id="syncLine">${esc(syncLabel)}</div>`}
     <div class="set-copy">${esc(COPYRIGHT)}</div>`;
 }
-function render(){ renderTabs(); renderBoard(); renderAddMenu(); renderSettings(); updatePlanBtn(); }
+function render(){ renderTabs(); renderBoard(); renderAddMenu(); renderSettings(); updatePlanBtn(); ftMode(); }
 
 /* scale type to board width so layouts look the same on laptop, iPad and projector */
 function sizeUnit(){
@@ -3219,6 +3274,7 @@ $("setMenu").addEventListener("click", e => {
     setBg(bg.dataset.bg); renderSettings(); return;
   }
   const act = e.target.closest("[data-set]")?.dataset.set; if (!act) return;
+  if (ftSetAct(act)) return;   // Help and tours (see the tour code)
   if (frozen && !["signout", "signin", "export", "trash", "help", "pro", "feedback", "del", "reports", "plan", "dup"].includes(act)){
     toggleMenu($("setBtn"), $("setMenu"), false); frozenToast(); return;
   }
@@ -8124,6 +8180,359 @@ document.addEventListener("keydown", e => {
   if (modalOpen()) return;
   quickSaveLesson();
 });
+
+/* ---------- First-time tour, sub plan tour and Getting started ----------
+   A point-and-go walkthrough that runs on the real board (no library).
+   - Main tour, shown once per account (guests: once per browser): 7 steps for classroom boards
+     (notes, floating, boards, Present, Share, board code), 6 for general use (ends at Float window).
+     Some steps wait for the teacher to do the thing (add a note, drag it, open Share).
+   - Sub plan tour: its own short tour, offered on the main tour's last card. Free shows the one-page
+     plan; Pro adds a step for the full plan.
+   - Getting started: a small checklist that ticks itself off from what's on the account.
+   - Settings > Help and tours: Take the tour, Sub plan tour, Getting started, and the
+     "Using Floatle for a classroom" switch (state.classroom; false hides Share and sub tools).
+   Saved on the account with the boards: state.tour, state.planTour, state.classroom, state.checklist.
+   Never runs on phones, in Present, or on a sub's shared view. Analytics never include note text. */
+const TOUR_V = 2;
+let ftRun = null;            // { kind:"main"|"plan", i, steps, noteId, startIds, startPos, lastKey }
+let ftAcct = false, ftSess = !sb;
+function tourAccountReady(v){ ftAcct = v !== false; }
+function tourSessionChecked(){ ftSess = true; }
+function classroomOn(){ return state.classroom !== false; }
+const ftPlanLabel = () => isPro() ? (/@wpcsd\.k12\.ny\.us$/i.test(userEmail || "") ? "pilot" : "pro") : "free";
+const ftQ = s => document.querySelector(s);
+const ftVis = el => !!(el && el.isConnected && el.getClientRects().length);
+function ftCheck(){ return state.checklist || (state.checklist = {}); }
+const FT_ICON = {
+  koi:'<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 19c3-6 10-8 15-5l5-4-1 7 2 5-6-2c-5 4-12 3-15-1z" fill="#C63F77"/><circle cx="12" cy="18" r="1.4" fill="#fff"/><path d="M15 15c2 1 3 3 3 5" stroke="#FDBA74" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  check:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l4.5 4.5L21 9.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  page:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="24" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M11 11h10M11 15h10M11 19h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  clock:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M7 4v3.5l2 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>'
+};
+SET_ICON.tour = '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>';
+SET_ICON.checklist = '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17"/>';
+SET_ICON.school = '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.4 2.4 3 5 3s5-1.6 5-3v-4.5"/>';
+
+/* the steps */
+function ftNoteEl(){
+  const id = ftRun && ftRun.noteId;
+  const n = (id && findNote(id)) || board().notes[board().notes.length - 1];
+  return n ? boardEl.querySelector(`.note[data-id="${n.id}"]`) : null;
+}
+function ftMainSteps(){
+  const t = classroomOn();
+  const steps = [
+    { id:"addnote", sec:"Your board", title:"Pick your first note",
+      text: t ? "Tap Add note and choose the one you need: Objective, Do Now, Agenda, Homework, Timed and more." : "Tap Add note and pick any kind of note.",
+      hint:"Your turn: tap Add note, then pick one", wait:true,
+      el:() => [$("addBtn"), $("addMenu").classList.contains("open") ? $("addMenu") : null] },
+    { id:"write", sec:"Your board", title:"Write it",
+      text: t ? "Type it right on the note. Students see exactly what you write." : "Type what you want to keep in view.", el:() => [ftNoteEl()] },
+    { id:"float", sec:"Your board", title:"Float it", text:"Drag the top of the note to move it anywhere. Pull the bottom corner to resize.",
+      hint:"Try it: drag the note by its top bar", el:() => [ftNoteEl()] },
+    { id:"boards", sec:"Your board", title: t ? "One board per class" : "One board per project",
+      text: t ? "Each class or period gets its own board." + (isPro() ? "" : " Free includes " + FREE_BOARDS + ".") : "Make a board for each project or part of your day.",
+      el:() => [$("tabsWrap")] },
+    { id:"present", sec:"Your board", title:"See it", text: t ? "Present shows the board full screen for your class." : "Present shows the board full screen.", el:() => [$("presentBtn")] }
+  ];
+  if (!t) return steps.concat([{ id:"floatwin", sec:"Your board", title:"Float window", text:"Keep your notes on top while you work in other apps.", el:() => [$("pipBtn")] }]);
+  return steps.concat([
+    { id:"share", sec:"Sharing", title:"Out tomorrow?", text:"Share lets a sub open this board on the classroom computer.",
+      hint:"Your turn: tap Share", wait:true, el:() => [$("shareBtn")] },
+    { id:"code", sec:"Sharing", title:"Your board code", needs:"share", el:() => {
+        const ids = ftQ("#shareBody .share-ids"), start = ftQ('#shareBody [data-sh="start"]'), sign = ftQ('#shareBody [data-sh="signin"]');
+        return [ids || start || sign || $("shareBody")];
+      },
+      dyn:() => ftQ("#shareBody .share-ids")
+        ? { text:"Your sub enters this code at " + location.host + ". Keep it in your sub binder, never posted for students." }
+        : ftQ('#shareBody [data-sh="start"]')
+          ? { text:"Tap the button to give this board its own code, link and QR code. A sub enters the code at " + location.host + ".", hint:"Your turn: tap the button" }
+          : { text:"Board codes come from your account, so a sub always sees your latest board. Sign in or create a free account, then tap Share." } }
+  ]);
+}
+function ftPlanSteps(){
+  const pro = isPro();
+  const steps = [
+    { id:"plan_make", sec:"Sub plan", title:"Make a sub plan",
+      text:"Open Settings and choose Sub lesson plan. Floatle builds it from the notes already on this board.",
+      hint:"Your turn: Settings, then Sub lesson plan", wait:true,
+      el:() => $("setMenu").classList.contains("open") ? [$("setBtn"), $("setMenu").querySelector('[data-set="plan"]')] : [$("setBtn")] }
+  ];
+  if (pro) steps.push({ id:"plan_length", sec:"Sub plan · Pro", title:"Go full length", needs:"plan",
+    text:"One page is the default. With Pro, Full plan adds pictures, word meanings, documents, links and the full sub report.",
+    hint:"Your turn: choose Full plan", wait:true, el:() => [ftQ("#planBody .lp-len")] });
+  steps.push(
+    { id:"plan_edit", sec:"Sub plan", title:"Edit it", needs:"plan",
+      text: (pro ? "Your notes fill the plan. " : "Your notes fill one page. ") + "Add a line for each step and anything else your sub should know. It saves as you type.",
+      el:() => {
+        const steps = ftQ("#planBody .lp-steps"), notes = ftQ('#planBody [data-pf="notes"]');
+        return steps ? [ftQ("#planBody .lp-h3"), steps] : [notes && notes.closest("label")];
+      } },
+    { id:"plan_share", sec:"Sub plan", title:"Share it", needs:"plan",
+      text:"Print it or save a PDF. Keep “Let the sub see this plan” on, and your sub can open it from the shared board too.",
+      el:() => [ftQ('#planBody [data-pc="forSub"]') && ftQ('#planBody [data-pc="forSub"]').closest("label"), ftQ("#planBody .lp-acts")] }
+  );
+  return steps;
+}
+
+/* layers */
+function ftLayer(id, cls, html){
+  let el = $(id);
+  if (!el){ el = document.createElement("div"); el.id = id; el.className = cls; document.body.appendChild(el); }
+  if (html != null) el.innerHTML = html;
+  return el;
+}
+function ftClearLayers(){ ["ftHl", "ftPop"].forEach(id => { const el = $(id); if (el) el.remove(); }); }
+function ftModal(html){ const m = ftLayer("ftModal", "ft-modal", html); m.hidden = false; setTimeout(() => m.querySelector("[data-ft-first]")?.focus(), 30); return m; }
+function ftCloseModal(){ const m = $("ftModal"); if (m) m.remove(); }
+
+/* welcome card */
+function ftWelcome(){
+  if (narrow()){ toast("The tour works best on a bigger screen, like a laptop, Chromebook or classroom display."); return; }
+  closeMenus();
+  const on = state.classroom !== false;
+  ftModal(`<div class="ft-card" role="dialog" aria-modal="true" aria-labelledby="ftWTitle">
+      <div class="ft-mark" style="background:#FDE7EF">${FT_ICON.koi}</div>
+      <div><h2 id="ftWTitle">Welcome to Floatle&trade;</h2><p class="ft-sub">Surface what matters.</p></div>
+      <div class="ft-ask"><span id="ftAskQ">Are you using Floatle for a classroom?</span>
+        <div class="ft-pills" role="group" aria-labelledby="ftAskQ"><button type="button" data-ft="yes" aria-pressed="${on}">Yes</button><button type="button" data-ft="no" aria-pressed="${!on}">No</button></div></div>
+      <div class="ft-acts"><button type="button" class="btn primary" data-ft="go" data-ft-first>Show me around (1 min)</button>
+        <button type="button" class="ft-later" data-ft="skipwelcome">I'll explore on my own</button></div>
+    </div>`);
+}
+function ftFinishCard(){
+  ftModal(`<div class="ft-card" role="dialog" aria-modal="true" aria-labelledby="ftFTitle">
+      <div class="ft-mark">${FT_ICON.check}</div>
+      <div><h2 id="ftFTitle">You're set.</h2><p class="ft-sub">Your board is ready to share. Want to see how Floatle turns it into a sub plan?</p></div>
+      <div class="ft-box">${FT_ICON.page}<span><b>Sub plan tour &middot; 30 sec.</b> ${isPro() ? "Create, edit and share a plan from this board, including the Pro full-length plan." : "Create, edit and share a one-page plan from this board."}</span></div>
+      <div class="ft-acts"><button type="button" class="btn primary" data-ft="plantour" data-ft-first>Show me the sub plan</button>
+        <button type="button" class="ft-later" data-ft="later">Maybe later</button></div>
+    </div>`);
+  track("plan_tour_offered", { plan:ftPlanLabel() });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ft]"); if (!b) return;
+  const a = b.dataset.ft;
+  if (a === "yes" || a === "no"){
+    state.classroom = a === "yes"; persist(); ftMode();
+    b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    return;
+  }
+  if (a === "go"){ ftCloseModal(); ftStart("main"); return; }
+  if (a === "skipwelcome"){ ftCloseModal(); ftDone("main", "skipped", 0); toast("You can take the tour any time from Settings."); return; }
+  if (a === "plantour"){ ftCloseModal(); ftStart("plan"); return; }
+  if (a === "later"){ ftCloseModal(); track("plan_tour_declined"); ftShowChecklist(); toast("Take the sub plan tour any time from Settings."); return; }
+  if (a === "skip"){ ftEnd(true); return; }
+  if (a === "next"){ ftNext(); return; }
+  if (a === "back"){ ftGo(ftRun.i - 1); return; }
+  if (a === "hidecheck"){ ftCheck().hidden = true; persist(); ftRenderChecklist(); track("checklist_hidden"); toast("Getting started is hidden. Bring it back from Settings."); return; }
+  if (a === "item") ftItemAct(b.dataset.k);
+});
+
+/* running a tour */
+function ftStart(kind){
+  if (viewing) return;
+  if (narrow()){ toast("The tour works best on a bigger screen, like a laptop, Chromebook or classroom display."); return; }
+  if (kind === "plan" && !classroomOn()){ toast("The sub plan tour is for classroom boards. Turn on “Using Floatle for a classroom” in Settings."); return; }
+  if (presenting) setPresent(false);
+  closeMenus();
+  if (!$("shareWrap").hidden) closeShare();
+  if (!$("planWrap").hidden && kind === "main") closePlan();
+  ftRun = { kind, i:0, steps: kind === "plan" ? ftPlanSteps() : ftMainSteps(), noteId:null };
+  ftRenderChecklist();
+  track("tour_started", { tour:kind, version:TOUR_V, plan:ftPlanLabel() });
+  ftGo(0);
+}
+function ftGo(i){
+  if (!ftRun) return;
+  const steps = ftRun.steps;
+  ftRun.i = Math.max(0, Math.min(i, steps.length - 1));
+  const s = steps[ftRun.i];
+  if (s.id === "addnote"){ ftRun.startIds = new Set(board().notes.map(n => n.id)); if ($("addMenu").classList.contains("open")) closeMenus(); }
+  if (s.id === "float"){ const n = ftRun.noteId && findNote(ftRun.noteId); ftRun.startPos = n ? n.x + "," + n.y : null; }
+  // going back past a panel's step closes that panel, so the step makes sense again
+  if (s.id === "share" && !$("shareWrap").hidden) closeShare();
+  if (s.id === "plan_make" && !$("planWrap").hidden) closePlan();
+  ftRun.lastKey = "";
+  ftTick();
+  setTimeout(() => {
+    const el = (s.el() || []).find(ftVis);
+    if (el && s.needs === "plan") el.scrollIntoView({ block:"center", behavior:"smooth" });
+    if (s.id === "plan_make") $("setMenu").querySelector('[data-set="plan"]')?.scrollIntoView({ block:"nearest" });
+  }, 60);
+  track("tour_step_viewed", { tour:ftRun.kind, step:ftRun.i + 1, id:s.id });
+}
+function ftNext(){
+  if (!ftRun) return;
+  if (ftRun.i >= ftRun.steps.length - 1){ ftEnd(false); return; }
+  ftGo(ftRun.i + 1);
+}
+function ftDone(kind, how, step){
+  const rec = { v:TOUR_V, done:true, how, at:Date.now() };
+  if (kind === "plan") state.planTour = rec; else state.tour = rec;
+  persist();
+  track(how === "skipped" ? "tour_skipped" : "tour_completed", { tour:kind, step, plan:ftPlanLabel() });
+}
+function ftEnd(skipped){
+  if (!ftRun) return;
+  const run = ftRun; ftRun = null;
+  ftClearLayers();
+  ftDone(run.kind, skipped ? "skipped" : "done", run.i + 1);
+  if (skipped){ toast(run.kind === "plan" ? "You can take the sub plan tour any time from Settings." : "Tour skipped. You can take it any time from Settings."); ftRenderChecklist(); return; }
+  if (run.kind === "main"){
+    if (!$("shareWrap").hidden) closeShare();
+    if (classroomOn()) ftFinishCard(); else ftShowChecklist();
+  } else {
+    ftCheck().plan = true; persist();
+    if (!$("planWrap").hidden) closePlan();
+    ftShowChecklist();
+    toast("Your sub plan saves as you type. Find it any time in Settings, under Sub lesson plan.");
+  }
+}
+function ftRect(els){
+  const rs = (els || []).filter(ftVis).map(el => el.getBoundingClientRect()).filter(r => r.width || r.height);
+  if (!rs.length) return null;
+  const vw = innerWidth, vh = innerHeight;
+  const r = { left:Math.min(...rs.map(r => r.left)), top:Math.min(...rs.map(r => r.top)), right:Math.max(...rs.map(r => r.right)), bottom:Math.max(...rs.map(r => r.bottom)) };
+  r.left = Math.max(4, r.left - 6); r.top = Math.max(4, r.top - 6); r.right = Math.min(vw - 4, r.right + 6); r.bottom = Math.min(vh - 4, r.bottom + 6);
+  return r;
+}
+function ftPlace(pop, r){
+  const vw = innerWidth, vh = innerHeight, pw = pop.offsetWidth, ph = pop.offsetHeight, g = 12, m = 12;
+  const clampX = x => Math.max(m, Math.min(x, vw - pw - m)), clampY = y => Math.max(m, Math.min(y, vh - ph - m));
+  let x, y;
+  if (!r){ x = (vw - pw) / 2; y = (vh - ph) / 2; }
+  else if (r.bottom + g + ph <= vh - m){ x = clampX(r.left); y = r.bottom + g; }
+  else if (r.top - g - ph >= m){ x = clampX(r.left); y = r.top - g - ph; }
+  else if (r.right + g + pw <= vw - m){ x = r.right + g; y = clampY(r.top); }
+  else if (r.left - g - pw >= m){ x = r.left - g - pw; y = clampY(r.top); }
+  else { x = clampX(r.right - pw); y = vh - ph - m; }
+  pop.style.left = Math.round(x) + "px"; pop.style.top = Math.round(y) + "px";
+}
+function ftTick(){
+  if (!ftRun) return;
+  const run = ftRun, s = run.steps[run.i];
+  // the teacher went into Present (or a sub view): step aside until they're back
+  if (presenting || viewing || !$("auth").hidden){ ["ftHl", "ftPop"].forEach(id => { const el = $(id); if (el) el.style.display = "none"; }); return; }
+  // a step inside a panel whose panel got closed goes back to the step that opens it
+  if (s.needs === "share" && $("shareWrap").hidden){ ftGo(run.steps.findIndex(x => x.id === "share")); return; }
+  if (s.needs === "plan" && $("planWrap").hidden){ ftGo(run.steps.findIndex(x => x.id === "plan_make")); return; }
+  // steps that move on when the teacher does the thing
+  if (s.id === "addnote"){
+    const n = board().notes.find(n => !run.startIds.has(n.id));
+    if (n){ run.noteId = n.id; ftGo(run.i + 1); return; }
+  }
+  if (s.id === "float" && run.startPos && !drag){
+    const n = findNote(run.noteId);
+    if (n && n.x + "," + n.y !== run.startPos){ toast("Nice. That note stays right where you put it."); ftGo(run.i + 1); return; }
+  }
+  if (s.id === "share" && !$("shareWrap").hidden){ ftGo(run.i + 1); return; }
+  if (s.id === "plan_make" && !$("planWrap").hidden){ ftGo(run.i + 1); return; }
+  if (s.id === "plan_length" && board().plan && board().plan.length === "full"){ ftGo(run.i + 1); return; }
+
+  const d = s.dyn ? s.dyn() : {};
+  const text = d.text || s.text, hint = "hint" in d ? d.hint : (s.wait ? s.hint : s.id === "float" ? s.hint : "");
+  const last = run.i === run.steps.length - 1;
+  const showNext = !s.wait;
+  const key = run.i + "|" + text + "|" + hint;
+  const hl = ftLayer("ftHl", "ft-hl"); hl.style.display = "";
+  const pop = ftLayer("ftPop", "ft-pop"); pop.style.display = "";
+  if (run.lastKey !== key){
+    run.lastKey = key;
+    pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Floatle tour"); pop.setAttribute("aria-live", "polite");
+    pop.innerHTML = `<div class="ft-top"><span>${esc(s.sec)} &middot; Step ${run.i + 1} of ${run.steps.length}</span><button type="button" class="ft-link" data-ft="skip">Skip tour</button></div>
+      <h3>${esc(s.title)}</h3><p>${esc(text)}</p>
+      <div class="ft-hint"${hint ? "" : " hidden"}>${FT_ICON.clock}<span>${esc(hint || "")}</span></div>
+      <div class="ft-foot"><div class="ft-dots" aria-hidden="true">${run.steps.map((_, j) => `<i class="${j < run.i ? "done" : j === run.i ? "cur" : ""}"></i>`).join("")}</div>
+        <div class="ft-btns">${run.i > 0 ? `<button type="button" class="btn" data-ft="back">Back</button>` : ""}${showNext ? `<button type="button" class="btn primary" data-ft="next">${last ? "Finish" : "Next"}</button>` : ""}</div></div>`;
+  }
+  const r = ftRect(s.el());
+  hl.classList.toggle("ft-none", !r);
+  if (r){ hl.style.left = r.left + "px"; hl.style.top = r.top + "px"; hl.style.width = (r.right - r.left) + "px"; hl.style.height = (r.bottom - r.top) + "px"; }
+  ftPlace(pop, r);
+}
+setInterval(ftTick, 150);
+addEventListener("resize", ftTick);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ftRun) ftEnd(true); }, true);
+
+/* show the welcome card once: signed-in teachers after their boards load, guests once they're past sign-in */
+function ftAuto(){
+  if (ftRun || $("ftModal") || viewing || presenting || narrow() || !$("auth").hidden || modalOpen() || document.querySelector(".menu.open")) return;
+  const ready = !sb || (userId ? ftAcct : ftSess);
+  if (!ready || (state.tour && state.tour.done)) return;
+  ftWelcome();
+}
+setInterval(ftAuto, 1500);
+
+/* Getting started checklist */
+function ftItems(){
+  const t = classroomOn(), c = ftCheck(), all = state.boards.flatMap(b => b.notes);
+  return (t ? [{ k:"plan", label:"Make your first sub plan", done: !!(c.plan || (state.planTour && state.planTour.how === "done")) }] : []).concat([
+    { k:"agenda", label:"Add an Agenda and turn on Spotlight", done: all.some(n => n.kind === "list" && spotOn(n)) },
+    { k:"timer", label:"Add a timer", done: all.some(n => n.kind === "timed") },
+    { k:"lesson", label:"Save this board as a lesson", done: (state.lessons || []).length > 0 }
+  ]).concat(t ? [{ k:"guide", label:"Print your sub guide", done: !!c.guide }] : []).concat([
+    { k:"board2", label: t ? "Add a second class board" : "Add a second board", done: state.boards.filter(b => b.notes.length).length >= 2 }
+  ]);
+}
+function ftShowChecklist(){ const c = ftCheck(); c.show = true; c.hidden = false; persist(); ftRenderChecklist(); }
+function ftRenderChecklist(){
+  const c = state.checklist, items = ftItems();
+  const done = items.filter(i => i.done).length;
+  // note each item the first time it's done (for analytics), even while the checklist is hidden
+  const seen = c ? (c.seen || (c.seen = {})) : null;
+  if (seen) items.forEach(i => { if (i.done && !seen[i.k]){ seen[i.k] = 1; track("checklist_item_done", { item:i.k }); persist(); } });
+  const show = c && c.show && !c.hidden && !ftRun && !viewing && done < items.length;
+  const el = ftLayer("ftCheck", "ft-check");
+  el.hidden = !show;
+  if (!show) return;
+  const key = items.map(i => i.k + (i.done ? 1 : 0)).join();
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.setAttribute("role", "region"); el.setAttribute("aria-label", "Getting started");
+  el.innerHTML = `<div class="ft-check-h"><div><b>Getting started</b><small>A few things to try next &middot; ${done} of ${items.length}</small></div><button type="button" class="ft-link" data-ft="hidecheck">Hide</button></div>
+    <div class="ft-bar"><i style="width:${Math.round(done / items.length * 100)}%"></i></div>
+    <div class="ft-items">${items.map(i => `<button type="button" class="${i.done ? "done" : ""}" data-ft="item" data-k="${i.k}" aria-pressed="${i.done}"><span class="bx">${i.done ? "✓" : ""}</span><span class="lb">${esc(i.label)}</span></button>`).join("")}</div>`;
+}
+function ftItemAct(k){
+  const it = ftItems().find(i => i.k === k); if (!it || it.done) return;
+  if (k === "plan") ftStart("plan");
+  else if (k === "agenda") toast("Add an Agenda note, then tap the spotlight button on its top bar.");
+  else if (k === "timer") toast("Add note, then Timed. The clock button opens its timer too.");
+  else if (k === "lesson") openLessons();
+  else if (k === "guide") openShare();
+  else if (k === "board2") toast("Tap + next to your board tabs to add a board for another class.");
+}
+setInterval(() => { if (state.checklist && state.checklist.show) ftRenderChecklist(); }, 1500);
+// the checklist's sub plan and sub guide items tick off when those are printed
+$("planWrap").addEventListener("click", e => { if (e.target.closest("[data-pa]")){ ftCheck().plan = true; persist(); } });
+$("shareWrap").addEventListener("click", e => { if (e.target.closest('[data-sh="guide"]')){ ftCheck().guide = true; persist(); } });
+
+/* Settings > Help and tours */
+function ftSetItems(){
+  const on = classroomOn(), items = ftItems(), done = items.filter(i => i.done).length;
+  return `<div class="set-sec">Help and tours</div>
+    ${setItem("tour", "Take the tour", { ico:"tour", hint:"A 1-minute walkthrough" })}
+    ${on ? setItem("plantour", "Sub plan tour", { ico:"lessons", hint: isPro() ? "Includes the full plan" : "The one-page plan" }) : ""}
+    ${setItem("checklist", "Getting started", { ico:"checklist", hint:"Things to try next", tag: done + " of " + items.length })}
+    ${setItem("classroom", "Using Floatle for a classroom", { ico:"school", hint: on ? "On: Share, board codes and sub plans" : "Off: general notes, no sub sharing", tag: on ? "On" : "Off", tagOn:on })}`;
+}
+function ftSetAct(act){
+  if (!["tour", "plantour", "checklist", "classroom"].includes(act)) return false;
+  toggleMenu($("setBtn"), $("setMenu"), false);
+  if (act === "tour") ftWelcome();
+  else if (act === "plantour") ftStart("plan");
+  else if (act === "checklist"){ ftShowChecklist(); if (ftItems().every(i => i.done)) toast("All done. Nice work!"); }
+  else {
+    const on = !classroomOn();
+    if (ftRun) ftEnd(true);
+    state.classroom = on; persist(); render();
+    track("classroom_switched", { on });
+    toast(on ? "Classroom mode is on. Share, board codes and sub plans are back." : "Classroom mode is off. Share and sub tools are hidden. Turn it back on any time in Settings.");
+  }
+  return true;
+}
+function ftMode(){ document.body.classList.toggle("ft-general", state.classroom === false); }
 
 var CRAWL_READY = true;
 
