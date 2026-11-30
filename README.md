@@ -31,6 +31,11 @@ Sub days
 •	Share with a sub. Any board can be shared with a QR code and a short link. The sub opens it without logging in and sees it update live.
 •	End-of-day report. The sub sends the teacher a quick report: work completed, behavior concerns, drills or interruptions, and attendance notes. The form asks for first names or initials only.
 •	Sub reports inbox in the teacher's board menu, with a count of new reports.
+Getting started
+•	First-time tour. A 1-minute walkthrough on the real board, shown once per account (guests: once per browser). Some steps wait for you to do the thing: add a note, drag it, open Share. Classroom boards end at the board code; general use ends at Float window.
+•	Sub plan tour. Its own 30-second tour, offered at the end of the first tour: make, edit and share a one-page sub plan. Pro adds a step for the full plan.
+•	Getting started checklist that ticks itself off, and Settings > Help and tours to replay either tour.
+•	Using Floatle for a classroom (Settings). Off hides Share and the sub tools for people using Floatle outside a classroom.
 Accounts
 •	Sign in with email and password. Boards sync to every device. Signing out clears boards from the browser, which matters on shared classroom computers.
 •	Use without an account to keep boards in that browser only. Export and Import move them between devices.
