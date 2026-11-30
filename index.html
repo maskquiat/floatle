@@ -1207,6 +1207,8 @@ body.present .site-foot,body.viewing .site-foot{display:none}
 .ft-card{width:min(29rem,100%);background:var(--chrome);color:var(--ink);border-radius:20px;padding:1.8rem 1.8rem 1.4rem;box-shadow:0 24px 60px rgba(10,20,30,.35);display:flex;flex-direction:column;gap:1rem;align-items:center;text-align:center}
 .ft-card h2{margin:0;font-size:1.75rem;letter-spacing:-.01em}
 .ft-card .ft-sub{margin:.25rem 0 0;color:var(--muted);font-size:1.02rem}
+.ft-koi{width:7.5rem;height:auto;display:block}
+.ft-card .wordmark{font-family:var(--brand-font);font-weight:900}
 .ft-card .ft-mark{width:56px;height:56px;border-radius:28px;background:#E6F4F1;display:grid;place-items:center;color:#0F766E}
 .ft-card .ft-mark svg{width:30px;height:30px}
 .ft-ask{width:100%;box-sizing:border-box;background:var(--chrome-2);border-radius:12px;padding:.8rem;display:flex;flex-direction:column;gap:.6rem;font-weight:600;font-size:.92rem}
@@ -8204,7 +8206,6 @@ const ftQ = s => document.querySelector(s);
 const ftVis = el => !!(el && el.isConnected && el.getClientRects().length);
 function ftCheck(){ return state.checklist || (state.checklist = {}); }
 const FT_ICON = {
-  koi:'<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 19c3-6 10-8 15-5l5-4-1 7 2 5-6-2c-5 4-12 3-15-1z" fill="#C63F77"/><circle cx="12" cy="18" r="1.4" fill="#fff"/><path d="M15 15c2 1 3 3 3 5" stroke="#FDBA74" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   check:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5l4.5 4.5L21 9.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   page:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="4" width="18" height="24" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M11 11h10M11 15h10M11 19h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   clock:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M7 4v3.5l2 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>'
@@ -8292,8 +8293,8 @@ function ftWelcome(){
   closeMenus();
   const on = state.classroom !== false;
   ftModal(`<div class="ft-card" role="dialog" aria-modal="true" aria-labelledby="ftWTitle">
-      <div class="ft-mark" style="background:#FDE7EF">${FT_ICON.koi}</div>
-      <div><h2 id="ftWTitle">Welcome to Floatle&trade;</h2><p class="ft-sub">Surface what matters.</p></div>
+      <img class="ft-koi" src="${KOI_TAG}" alt="">
+      <div><h2 id="ftWTitle">Welcome to <span class="wordmark" aria-label="Floatle"><span class="c1">F</span><span class="c2">l</span><span class="c3">o</span><span class="c1">a</span><span class="c2">t</span><span class="c3">l</span><span class="c1">e</span></span><sup class="tm" aria-hidden="true">™</sup></h2><p class="ft-sub">Surface what matters.</p></div>
       <div class="ft-ask"><span id="ftAskQ">Are you using Floatle for a classroom?</span>
         <div class="ft-pills" role="group" aria-labelledby="ftAskQ"><button type="button" data-ft="yes" aria-pressed="${on}">Yes</button><button type="button" data-ft="no" aria-pressed="${!on}">No</button></div></div>
       <div class="ft-acts"><button type="button" class="btn primary" data-ft="go" data-ft-first>Show me around (1 min)</button>
