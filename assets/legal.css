@@ -81,3 +81,14 @@ address{font-style:normal}
 .monthly-link{display:block;text-align:center;margin-top:.6rem;font-size:.92rem;color:var(--muted)}
 .launch-note{margin:1.2rem 0 0;padding:.8rem 1rem;border-radius:12px;background:#FFF8E1;border:1px solid #E8D48A;color:#3D3200}
 .price-note{margin:-.8rem 0 1.6rem;text-align:center;font-size:.92rem;color:var(--muted,#5b6570)}
+
+.waitlist h2{margin:0 0 .3rem;font-size:1.15rem}
+.waitlist p{margin:.3rem 0}
+.wl-row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0 .5rem}
+.wl-row input{flex:1 1 14rem;min-width:0;font:inherit;padding:.7rem .8rem;border-radius:.6rem;border:1px solid #C9B867;background:#fff;color:#1d2630}
+.wl-row .btn{cursor:pointer;font:inherit;font-weight:700}
+.wl-check{display:flex;gap:.45rem;align-items:flex-start;font-size:.92rem}
+.wl-msg{font-weight:700;min-height:1.2em}
+.wl-msg.ok{color:#1E6B3A}
+.wl-msg.bad{color:#9B1C1C}
+.wl-fine{font-size:.85rem;opacity:.85}

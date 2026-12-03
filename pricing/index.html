@@ -46,7 +46,20 @@
 <main class="wide">
 <h1>Simple pricing for teachers</h1>
 <p class="lead">Start free. Upgrade to Pro for unlimited boards and the tools that save you time on busy days and sub days.</p>
-<p class="launch-note"><b>Floatle Pro opens soon.</b> Everything in Free works today. The Founding Teacher price will be here when Pro opens.</p>
+<section class="launch-note waitlist" id="waitlist" aria-labelledby="wlTitle">
+  <h2 id="wlTitle">Floatle Pro opens soon</h2>
+  <p>Everything in Free works today. Join the Founding Teacher list and we'll email you first when Pro opens, so you can claim one of the 100 Founding Teacher spots at $24 a year.</p>
+  <form id="wlForm" novalidate>
+    <label class="sr" for="wlEmail">Your email</label>
+    <div class="wl-row">
+      <input id="wlEmail" type="email" name="email" autocomplete="email" placeholder="you@school.org" required>
+      <button class="btn primary" type="submit" id="wlBtn">Notify me</button>
+    </div>
+    <label class="wl-check"><input type="checkbox" id="wlUpdates"> Also send me occasional Floatle tips and news (optional)</label>
+    <p class="wl-msg" id="wlMsg" role="status" aria-live="polite"></p>
+    <p class="wl-fine">We'll use your email to tell you when Pro opens. No spam, and we never sell or share it. See our <a href="/privacy/">Privacy Policy</a>.</p>
+  </form>
+</section>
 
 <div class="plans">
   <section class="plan">
@@ -154,5 +167,48 @@
   <nav aria-label="Legal"><a href="/pricing/" aria-current="page">Pricing</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a><a href="mailto:support@floatle.com">support@floatle.com</a></nav>
   <div>&copy; 2026 Kenneth Muigai. All rights reserved. Floatle&trade;</div>
 </footer>
+<script>
+/* Founding Teacher waitlist. While PRO_OPEN is false, the Pro buttons bring visitors to this form.
+   When Paddle is live, set PRO_OPEN to true (and set PADDLE.live to true in /index.html). */
+(function(){
+  var PRO_OPEN = false;
+  var URL = "https://xdaqxfsfrlvmdmujjvax.supabase.co", KEY = "sb_publishable_XDqCiU9aNwO2sO9KuLm_7Q_tEw6y59Y";
+  var box = document.getElementById("waitlist");
+  if (PRO_OPEN){ box.hidden = true; return; }
+  var form = document.getElementById("wlForm"), email = document.getElementById("wlEmail"),
+      btn = document.getElementById("wlBtn"), msg = document.getElementById("wlMsg"), upd = document.getElementById("wlUpdates");
+  var plan = "founding";
+  function track(n, p){ try { window.posthog && posthog.capture(n, p || {}); } catch(e){} }
+  document.querySelectorAll('.plans a[href^="/?upgrade="]').forEach(function(a){
+    a.addEventListener("click", function(ev){
+      ev.preventDefault();
+      plan = (a.getAttribute("href").split("=")[1] || "founding");
+      track("checkout_waitlist", { plan: plan, page: "pricing" });
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function(){ email.focus(); }, 400);
+    });
+  });
+  try { var q = new URLSearchParams(location.search); if (q.get("plan")) plan = q.get("plan"); } catch(e){}
+  function say(t, ok){ msg.textContent = t; msg.className = "wl-msg " + (ok ? "ok" : "bad"); }
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var v = email.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say("Please enter a valid email address.", false); email.focus(); return; }
+    btn.disabled = true; btn.textContent = "Adding…";
+    fetch(URL + "/rest/v1/rpc/join_pro_waitlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+      body: JSON.stringify({ p_email: v, p_plan: plan, p_source: "pricing", p_updates_ok: upd.checked })
+    }).then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); }).then(function(res){
+      if (res === "added"){ say("You're on the list. We'll email " + v + " as soon as Pro opens.", true); form.reset(); track("waitlist_joined", { plan: plan, source: "pricing" }); }
+      else if (res === "already"){ say("You're already on the list. We'll email you as soon as Pro opens.", true); }
+      else if (res === "student"){ say("Floatle accounts are for teachers and staff. Students don't need one.", false); }
+      else { say("Please enter a valid email address.", false); }
+    }).catch(function(){
+      say("That didn't go through. Check your connection and try again, or email hello@floatle.com.", false);
+    }).then(function(){ btn.disabled = false; btn.textContent = "Notify me"; });
+  });
+})();
+</script>
 </body>
 </html>
