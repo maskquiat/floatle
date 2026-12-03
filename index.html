@@ -1112,6 +1112,12 @@ body.viewing:not(.sub-draw) .draw-btn{display:none !important}
 .limit-panel h2{font-family:var(--brand-font);font-weight:900}
 .limit-list{margin:.4rem 0 1rem;padding-left:1.2rem;line-height:1.55}
 .limit-acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#wlWrap{z-index:3100}
+.wl-label{display:block;font-weight:700;margin:.2rem 0 .3rem}
+.wl-input{width:100%;box-sizing:border-box;font:inherit;padding:.65rem .75rem;border-radius:.6rem;border:1px solid var(--line,#ccc);margin-bottom:.6rem}
+.wl-check{display:flex;gap:.45rem;align-items:flex-start;font-size:.9rem;margin-bottom:.4rem}
+.wl-msg{font-weight:700;min-height:1.1em;margin:.3rem 0 .7rem}
+.wl-msg.ok{color:#1E6B3A}.wl-msg.bad{color:#C0392B}
 .limit-tip{font-size:.85rem;color:var(--muted);margin:1rem 0 0;line-height:1.45}
 .menu-pro-tag{margin-left:auto;font-size:.68rem;font-weight:700;padding:.05rem .45rem;border-radius:999px;background:#FDE3EE;color:#8A1F4C;border:1px solid #F5B8D0}
 .set-tag{flex:0 0 auto;font-size:.72rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;background:var(--chrome-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1377,6 +1383,23 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
       <button class="btn" id="limitClose" type="button">Not now</button>
     </div>
     <p class="limit-tip">Tip: you can also save a board as a lesson and reopen it later, or move a board you no longer need to Trash.</p>
+  </div>
+</div>
+<div class="trash-wrap" id="wlWrap" hidden>
+  <div class="trash-panel limit-panel" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
+    <div class="trash-head"><h2 id="wlTitle">Floatle Pro opens soon</h2></div>
+    <p class="trash-sub">Join the Founding Teacher list and we'll email you first when Pro opens, so you can claim one of the 100 Founding Teacher spots at $24 a year. Everything in Free works today.</p>
+    <form id="wlForm" novalidate>
+      <label class="wl-label" for="wlEmail">Your email</label>
+      <input class="wl-input" id="wlEmail" type="email" autocomplete="email" placeholder="you@school.org" required>
+      <label class="wl-check"><input type="checkbox" id="wlUpdates"> Also send me occasional Floatle tips and news (optional)</label>
+      <p class="wl-msg" id="wlMsg" role="status" aria-live="polite"></p>
+      <div class="limit-acts">
+        <button class="btn primary" id="wlBtn" type="submit">Notify me</button>
+        <button class="btn" id="wlClose" type="button">Not now</button>
+      </div>
+    </form>
+    <p class="limit-tip">We'll use your email to tell you when Pro opens. No spam, and we never sell or share it.</p>
   </div>
 </div>
 <div class="trash-wrap" id="trashWrap" hidden>
@@ -6117,12 +6140,57 @@ try {
   if (pt === "off") localStorage.removeItem(PAYTEST_KEY);
 } catch(e){}
 const payTester = () => { try { return localStorage.getItem(PAYTEST_KEY) === "1"; } catch(e){ return false; } };
+/* ---------- Founding Teacher waitlist (until Paddle is live) ----------
+   Emails go to the pro_waitlist table through join_pro_waitlist(); nobody can read the list from the browser.
+   See it in Supabase: Table Editor -> pro_waitlist. */
+async function joinWaitlist(email, plan, source, updatesOk){
+  if (!sb) return "offline";
+  try {
+    const { data, error } = await sb.rpc("join_pro_waitlist", { p_email: email, p_plan: plan, p_source: source, p_updates_ok: !!updatesOk });
+    if (error) return "error";
+    if (data === "added") track("waitlist_joined", { plan, source });
+    return data;
+  } catch(e){ return "error"; }
+}
+let wlPlan = "founding";
+function openWaitlist(plan){
+  wlPlan = plan || "founding";
+  closeMenus();
+  $("wlMsg").textContent = ""; $("wlMsg").className = "wl-msg"; $("wlClose").textContent = "Not now";
+  if (userEmail && !$("wlEmail").value) $("wlEmail").value = userEmail;
+  $("wlWrap").hidden = false;
+  setTimeout(() => $("wlEmail").focus(), 30);
+}
+function closeWaitlist(){ $("wlWrap").hidden = true; }
+$("wlClose").addEventListener("click", closeWaitlist);
+$("wlWrap").addEventListener("click", e => { if (e.target === $("wlWrap")) closeWaitlist(); });
+$("wlWrap").addEventListener("keydown", e => { if (e.key === "Escape"){ e.preventDefault(); closeWaitlist(); } });
+$("wlForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("wlEmail").value.trim(), m = $("wlMsg"), b = $("wlBtn");
+  const say = (t, ok) => { m.textContent = t; m.className = "wl-msg " + (ok ? "ok" : "bad"); };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say("Please enter a valid email address.", false); $("wlEmail").focus(); return; }
+  b.disabled = true; b.textContent = "Adding…";
+  const r = await joinWaitlist(v, wlPlan, userId ? "app_signed_in" : "app", $("wlUpdates").checked);
+  b.disabled = false; b.textContent = "Notify me";
+  if (r === "added" || r === "already"){
+    say(r === "added" ? "You're on the list. We'll email " + v + " as soon as Pro opens." : "You're already on the list. We'll email you as soon as Pro opens.", true);
+    $("wlClose").textContent = "Done"; $("wlClose").focus();
+  }
+  else if (r === "student") say("Floatle accounts are for teachers and staff. Students don't need one.", false);
+  else if (r === "invalid") say("Please enter a valid email address.", false);
+  else say("That didn't go through. Check your connection and try again, or email hello@floatle.com.", false);
+});
 async function startCheckout(plan){
   if (!PADDLE.prices[plan]) plan = "yearly";
   if (!PADDLE.live && !payTester()){
     track("checkout_waitlist", { plan, signed_in: !!userId });
-    toast(userId ? "Floatle Pro opens soon. We'll email you when it's ready. Everything in Free works today."
-                 : "Floatle Pro opens soon. You can start free today: everything in Free works now.");
+    if (isPro()){ toast("You already have Floatle Pro. Thank you!"); return; }
+    if (userId && userEmail){ joinWaitlist(userEmail, plan, "app_signed_in", false).then(r => {
+      if (r === "added" || r === "already") toast("You're on the Founding Teacher list. We'll email " + userEmail + " as soon as Pro opens.");
+      else openWaitlist(plan);
+    }); return; }
+    openWaitlist(plan);
     return;
   }
   if (!sb){ toast("Payments need an internet connection. Try again in a moment."); return; }
@@ -6183,7 +6251,12 @@ function runPendingUpgrade(){
 }
 if (!viewing){
   const plan0 = pendingUpgrade();
-  if (plan0 && sb){
+  if (plan0 && sb && !PADDLE.live && !payTester()){
+    // Pro isn't open yet: offer the Founding Teacher list instead of the sign-up screen
+    const q = new URLSearchParams(location.search); q.delete("upgrade");
+    history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    setTimeout(() => startCheckout(plan0), 1500);
+  } else if (plan0 && sb){
     savePending(plan0);
     // signed-out visitors get the sign-up screen with a note; signed-in teachers get checkout once their plan loads
     setTimeout(() => { if (!userId){ showAuth("signup"); authMsg("Create your free account (or sign in) first. Your checkout opens right after."); } }, 1500);
