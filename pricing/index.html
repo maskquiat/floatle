@@ -53,7 +53,7 @@
     <label class="sr" for="wlEmail">Your email</label>
     <div class="wl-row">
       <input id="wlEmail" type="email" name="email" autocomplete="email" placeholder="you@email.com" required>
-      <button class="btn primary" type="submit" id="wlBtn">Notify me</button>
+      <button class="btn primary" type="submit" id="wlBtn">Join Waitlist</button>
     </div>
     <label class="wl-check"><input type="checkbox" id="wlUpdates"> Also send me occasional Floatle tips and news (optional)</label>
     <p class="wl-msg" id="wlMsg" role="status" aria-live="polite"></p>
@@ -206,7 +206,7 @@
       else { say("Please enter a valid email address.", false); }
     }).catch(function(){
       say("That didn't go through. Check your connection and try again, or email hello@floatle.com.", false);
-    }).then(function(){ btn.disabled = false; btn.textContent = "Notify me"; });
+    }).then(function(){ btn.disabled = false; btn.textContent = "Join Waitlist"; });
   });
 })();
 </script>

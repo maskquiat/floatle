@@ -1395,7 +1395,7 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
       <label class="wl-check"><input type="checkbox" id="wlUpdates"> Also send me occasional Floatle tips and news (optional)</label>
       <p class="wl-msg" id="wlMsg" role="status" aria-live="polite"></p>
       <div class="limit-acts">
-        <button class="btn primary" id="wlBtn" type="submit">Notify me</button>
+        <button class="btn primary" id="wlBtn" type="submit">Join Waitlist</button>
         <button class="btn" id="wlClose" type="button">Not now</button>
       </div>
     </form>
@@ -6172,7 +6172,7 @@ $("wlForm").addEventListener("submit", async e => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ say("Please enter a valid email address.", false); $("wlEmail").focus(); return; }
   b.disabled = true; b.textContent = "Adding…";
   const r = await joinWaitlist(v, wlPlan, userId ? "app_signed_in" : "app", $("wlUpdates").checked);
-  b.disabled = false; b.textContent = "Notify me";
+  b.disabled = false; b.textContent = "Join Waitlist";
   if (r === "added" || r === "already"){
     say(r === "added" ? "You're on the list. We'll email " + v + " as soon as Pro opens." : "You're already on the list. We'll email you as soon as Pro opens.", true);
     $("wlClose").textContent = "Done"; $("wlClose").focus();
