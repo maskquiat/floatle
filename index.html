@@ -578,6 +578,11 @@ body.present .tm-edit{display:none !important}
 .rep-hint{color:var(--muted);font-size:.85rem;margin:.35rem 0 0}
 .rep-foot{display:flex;justify-content:flex-end;gap:.5rem;border-top:1px solid var(--line);padding-top:.85rem;margin-top:1rem;flex-wrap:wrap}
 .rep-msg{color:var(--danger);font-weight:700;margin:.7rem 0 0;min-height:1.2em}
+/* keep Send in view while the sub scrolls the form (the panel scrolls; bottom offsets its 1rem padding) */
+.rep-sticky{position:sticky;bottom:-1rem;z-index:2;margin:1rem -1.1rem -1rem;padding:0 1.1rem 1rem;background:var(--chrome);box-shadow:0 -10px 14px -12px rgba(0,0,0,.35)}
+.rep-sticky .rep-msg{margin:0;padding-top:.6rem}
+.rep-sticky .rep-msg:empty{min-height:0;padding-top:0}
+.rep-sticky .rep-foot{margin-top:0;padding-top:.7rem}
 .rep-done{text-align:center;padding:1.2rem .5rem .4rem;line-height:1.5}
 .rep-done b{display:block;font-size:1.25rem;margin-bottom:.3rem}
 .rep-btn{position:relative}
@@ -5146,8 +5151,10 @@ function renderLeave(){
       <fieldset><legend>Anything else? <small>(optional)</small></legend>
         <textarea id="lvOther" maxlength="2000" placeholder="Notes for the teacher, things you couldn't find, questions"></textarea>
       </fieldset>
-      <p class="rep-msg" id="lvMsg" role="alert"></p>
-      <div class="rep-foot"><button type="button" class="btn" data-lv="close">Not now</button><button type="submit" class="btn primary" id="lvSend">Send to the teacher</button></div>
+      <div class="rep-sticky">
+        <p class="rep-msg" id="lvMsg" role="alert"></p>
+        <div class="rep-foot"><button type="button" class="btn" data-lv="close">Not now</button><button type="submit" class="btn primary" id="lvSend">Send to the teacher</button></div>
+      </div>
     </form>`;
 }
 function openLeave(){
