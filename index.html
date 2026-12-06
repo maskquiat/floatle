@@ -6100,15 +6100,15 @@ function closeBoardLimit(){ $("limitWrap").hidden = true; }
    teacher is signed in, then opens Paddle's checkout with their account id attached. When the payment goes
    through, Paddle tells our Supabase function (paddle-webhook), which turns on Pro in the plans table;
    Floatle checks the plan every few seconds until it sees Pro.
-   To go live: change PADDLE.env to "production" and swap in the live token and live price ids. */
+   Live Paddle keys are in place (Dec 5, 2026). Set live: true to open checkout to everyone. */
 const PADDLE = {
   live: false,   // false until Paddle approves the live account: checkout stays closed except on a tester's browser (see payTester)
-  env: "sandbox",
-  token: "test_7efb83ee76fc5e7585097b8c2c9",
+  env: "production",
+  token: "live_47ce43a3cb258d2f01718d691bf",
   prices: {
-    monthly: "pri_01m80egvwnnz7pwxbb3d9128tx",
-    yearly: "pri_01m80ew4ejpat8q5gyt5w75kb7",
-    founding: "pri_01m80f2k00d3hw4rp4g66v1gb1"
+    monthly: "pri_01m94jtja6b12whyrxt2jg26jm",
+    yearly: "pri_01m94jwtb5havt6hm3tddv1m7k",
+    founding: "pri_01m94jyg386nkw4m27pjzzf09b"
   },
   foundingSpots: 100
 };
