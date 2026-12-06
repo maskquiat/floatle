@@ -6102,7 +6102,7 @@ function closeBoardLimit(){ $("limitWrap").hidden = true; }
    Floatle checks the plan every few seconds until it sees Pro.
    Live Paddle keys are in place (Dec 5, 2026). Set live: true to open checkout to everyone. */
 const PADDLE = {
-  live: false,   // false until Paddle approves the live account: checkout stays closed except on a tester's browser (see payTester)
+  live: true,    // checkout open to everyone (opened Dec 5, 2026). Set false to go back to the waitlist; tester browsers still get checkout
   env: "production",
   token: "live_47ce43a3cb258d2f01718d691bf",
   prices: {
