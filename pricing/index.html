@@ -174,7 +174,8 @@
   var PRO_OPEN = false;
   var URL = "https://xdaqxfsfrlvmdmujjvax.supabase.co", KEY = "sb_publishable_XDqCiU9aNwO2sO9KuLm_7Q_tEw6y59Y";
   var box = document.getElementById("waitlist");
-  if (PRO_OPEN){ box.hidden = true; return; }
+  var tester = false; try { tester = localStorage.getItem("floatle.paytest") === "1"; } catch(e){}
+  if (PRO_OPEN || tester){ box.hidden = true; return; }   // tester browsers (floatle.com/?paytest=on) go straight to checkout
   var form = document.getElementById("wlForm"), email = document.getElementById("wlEmail"),
       btn = document.getElementById("wlBtn"), msg = document.getElementById("wlMsg"), upd = document.getElementById("wlUpdates");
   var plan = "founding";
