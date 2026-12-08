@@ -7904,7 +7904,7 @@ function planBody(b, o){
       <div><b>Interruptions</b><span>☐ None</span><span>☐ Fire drill</span><span>☐ Lockdown drill</span><span>☐ Shelter-in-place</span><span>☐ Assembly</span><span>☐ Other</span></div>
       <div><b>How the class did</b><span>☐ Great day</span><span>☐ A few concerns</span><span>☐ Needs follow-up</span></div>
       <span class="blank" style="height:26px"></span><span class="blank" style="height:26px"></span>Your name: ______________________</section></div>`;
-  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(MADE_WITH)} · ${L("\u00A9 " + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER)}</span></footer>`;
+  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(MADE_WITH)}</span></footer>`;
   return `<div class="lp${o.tight ? " tight" : ""}">${h}</div>`;
 }
 const PLAN_PAGE_H = 10 * 96;   // Letter with half-inch margins: 10 inches of room, at 96 px per inch
