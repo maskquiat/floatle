@@ -1522,6 +1522,8 @@ const FEEDBACK_URL = "https://forms.gle/3D2y6AEoCucB48sQ7";
    change the owner here (for example "Floatle LLC"); the static copies in the HTML are filled from this. */
 const COPYRIGHT_OWNER = "Kenneth Muigai", COPYRIGHT_YEAR = "2026";
 const COPYRIGHT = "\u00A9 " + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER + ". All rights reserved.";
+// printed on every sub guide and sub plan, so each sub who uses one learns where it came from
+const MADE_WITH = "Made with Floatle\u2122 \u00B7 free for teachers at floatle.com";
 document.querySelectorAll(".copy-line").forEach(el => { el.textContent = COPYRIGHT; });
 const COLORS = { lemon:"#FFE66B", mint:"#A6E8C6", sky:"#A9D8F7", rose:"#FFB8CB", tangerine:"#FFC98F", lilac:"#D9CCFF", paper:"#FBFAF6" };
 const COLOR_KEYS = Object.keys(COLORS);
@@ -4859,7 +4861,9 @@ function subGuideHTML(b, qr){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sub guide · ${esc(b.name || "Class board")} · ${code}</title>
 <style>
-@page{size:letter;margin:.4in}
+/* Margin 0 leaves the browser no room to print its own date, title, "about:blank" and page count.
+   The sheet's padding below gives the page its white border instead. */
+@page{size:letter;margin:0}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Atkinson Hyperlegible","Segoe UI",Arial,sans-serif;color:#1B2530;background:#E9EDF1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .tools{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:center;padding:.7rem 1rem;background:#173A55;color:#fff;font-size:.95rem}
@@ -4868,7 +4872,7 @@ body{margin:0;font-family:"Atkinson Hyperlegible","Segoe UI",Arial,sans-serif;co
 .sheet{width:8.5in;min-height:11in;margin:1rem auto;background:#fff;padding:.45in .5in;box-shadow:0 8px 30px rgba(0,0,0,.18)}
 /* Printing: the sheet is laid out at a fixed size that fits Letter and A4 (7.4in wide), then shrinks
    to fit one page if this computer's font or settings make it taller (see fitPage below). */
-@media print{html{font-size:14.5px}body{background:#fff}.tools{display:none}.sheet{width:7.4in;min-height:0;margin:0 auto;padding:0;box-shadow:none}}
+@media print{html{font-size:14.5px}body{background:#fff;padding:.4in 0}.tools{display:none}.sheet{width:7.4in;min-height:0;margin:0 auto;padding:0;box-shadow:none}}
 html.pm{font-size:14.5px}html.pm .sheet{width:7.4in;min-height:0;margin:0 auto;padding:0;box-shadow:none}
 @media (max-width:8.6in){.sheet{width:100%;padding:1rem}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-bottom:.6rem;border-bottom:4px solid #E8336E}
@@ -4906,6 +4910,7 @@ html.pm{font-size:14.5px}html.pm .sheet{width:7.4in;min-height:0;margin:0 auto;p
 .sheet{break-inside:avoid;page-break-inside:avoid}
 .stuck{margin-top:.6rem;padding:.5rem .8rem;background:#FFF3E0;font-size:.95rem;line-height:1.4}
 .stuck b.t{display:block;color:#E8336E;margin-bottom:.1rem}
+.made{margin-top:.55rem;padding-top:.35rem;border-top:1px solid #D8DDE2;text-align:center;font-size:.8rem;color:#5B6874}
 </style></head><body>
 <div class="tools"><button type="button" onclick="fitPage();print()">Print or save as PDF</button><span>To save a PDF, choose <b>Save as PDF</b> as the printer.</span></div>
 <main class="sheet">
@@ -4938,6 +4943,7 @@ html.pm{font-size:14.5px}html.pm .sheet{width:7.4in;min-height:0;margin:0 auto;p
     </div>
     <div class="pic"><img src="${asset("step4-code.jpg")}" alt="The Floatle sign-in page with the board code box at the bottom"></div></div>
   </section>
+  <footer class="made">${esc(MADE_WITH)}</footer>
 </main>
 <script>
 /* Keep the guide on one page. Fonts differ between computers (a school PC's Segoe UI is wider than a
@@ -7833,7 +7839,7 @@ const PLAN_CSS = `
 .lp-two .em{border:1.5px solid #8A2414}.lp-two .em b.h{color:#8A2414}
 .lp-two .wr{border:1px solid #D8DDE2;background:#F3F5F7}
 .lp-two b.h{font-size:14px;display:block}
-.lp-foot{display:flex;justify-content:space-between;gap:12px;padding-top:5px;border-top:1px solid #D8DDE2;font-size:11px;color:#5B6874;margin-top:4px}
+.lp-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding-top:5px;border-top:1px solid #D8DDE2;font-size:11px;color:#5B6874;margin-top:4px}
 .lp-pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lp-pics figure{margin:0}.lp-pics img{width:100%;max-height:2.4in;object-fit:contain;border:1px solid #C9CED4;border-radius:6px;background:#fff}
 .lp-pics figcaption{font-size:12px;color:#5B6874}
@@ -7898,7 +7904,7 @@ function planBody(b, o){
       <div><b>Interruptions</b><span>☐ None</span><span>☐ Fire drill</span><span>☐ Lockdown drill</span><span>☐ Shelter-in-place</span><span>☐ Assembly</span><span>☐ Other</span></div>
       <div><b>How the class did</b><span>☐ Great day</span><span>☐ A few concerns</span><span>☐ Needs follow-up</span></div>
       <span class="blank" style="height:26px"></span><span class="blank" style="height:26px"></span>Your name: ______________________</section></div>`;
-  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(COPYRIGHT)} · Floatle™</span></footer>`;
+  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(MADE_WITH)} · ${L("\u00A9 " + COPYRIGHT_YEAR + " " + COPYRIGHT_OWNER)}</span></footer>`;
   return `<div class="lp${o.tight ? " tight" : ""}">${h}</div>`;
 }
 const PLAN_PAGE_H = 10 * 96;   // Letter with half-inch margins: 10 inches of room, at 96 px per inch
@@ -7916,13 +7922,15 @@ function planDocHTML(b, o){
 <title>Sub plan · ${esc(b.name || "Class")} · ${esc(o.date.toLocaleDateString(undefined, { month:"short", day:"numeric" }))}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Nunito:wght@900&display=swap">
 <style>
-@page{size:letter;margin:.5in}
+/* Margin 0 leaves the browser no room to print its own date, title, "about:blank" and page count.
+   The sheet's padding gives each page its white border; "clone" repeats it on every page of a full plan. */
+@page{size:letter;margin:0}
 body{margin:0;background:#E9EDF1;font-family:"Atkinson Hyperlegible",Arial,sans-serif}
 .tools{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:center;padding:.7rem 1rem;background:#173A55;color:#fff;font-size:.95rem}
 .tools button{font:inherit;font-weight:700;border:0;border-radius:.6rem;padding:.6rem 1.1rem;background:#C63F77;color:#fff;cursor:pointer}
 .tools .warn{flex-basis:100%;text-align:center;background:#FFF4D6;color:#5A4200;border-radius:.5rem;padding:.4rem .8rem}
 .sheet{width:7.5in;margin:1rem auto;background:#fff;padding:.5in;box-sizing:content-box;box-shadow:0 8px 30px rgba(0,0,0,.18)}
-@media print{body{background:#fff}.tools{display:none}.sheet{width:auto;margin:0;padding:0;box-shadow:none}}
+@media print{body{background:#fff}.tools{display:none}.sheet{width:auto;margin:0;padding:.5in;box-shadow:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}}
 @media (max-width:8.6in){.sheet{width:auto;margin:0;padding:1rem}}
 ${PLAN_CSS}
 </style></head><body>
