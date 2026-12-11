@@ -3641,6 +3641,50 @@ if (!PT) boardEl.addEventListener("paste", e => {
 function placeCaretEnd(el){
   try { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch(e){}
 }
+/* Up / Down arrows between the lines of a Checklist, Agenda or Timed note.
+   Each line is its own editable box, so the browser can't move the caret from one to the next by itself.
+   Up on the first line of an item goes to the item above, Down on the last line goes to the item below,
+   keeping the caret near the same spot across. Inside a wrapped item, the arrows work as usual. */
+function arrowLineNav(e, sel){
+  if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const el = e.target;
+  const s = getSelection();
+  if (!s.rangeCount || !s.isCollapsed || !el.contains(s.anchorNode)) return;
+  const up = e.key === "ArrowUp";
+  const all = [...el.closest(".note").querySelectorAll(sel)].filter(x => x.isContentEditable);
+  const target = all[all.indexOf(el) + (up ? -1 : 1)];
+  if (!target) return;
+  // where the caret sits in this item
+  const r = s.getRangeAt(0).cloneRange();
+  const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
+  const off = pre.toString().length, len = el.textContent.length;
+  const box = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const lineH = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3 || 18;
+  let rect = r.getClientRects()[0];
+  let edge;
+  if (rect && rect.height) edge = up ? rect.top < box.top + lineH * 0.75 : rect.bottom > box.bottom - lineH * 0.75;
+  else { rect = null; edge = up ? off === 0 || box.height < lineH * 1.5 : off === len || box.height < lineH * 1.5; }
+  if (!edge) return;   // still more lines in this item: let the browser move within it
+  e.preventDefault();
+  target.focus();
+  // land near the same horizontal spot: the bottom line going up, the top line going down
+  const tb = target.getBoundingClientRect();
+  const x = Math.min(Math.max(rect ? rect.left : box.left, tb.left + 1), tb.right - 1);
+  const y = up ? tb.bottom - lineH / 2 : tb.top + lineH / 2;
+  let nr = null;
+  try {
+    if (document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); if (p){ nr = document.createRange(); nr.setStart(p.offsetNode, p.offset); } }
+    else if (document.caretRangeFromPoint) nr = document.caretRangeFromPoint(x, y);
+  } catch(_){ nr = null; }
+  if (nr && target.contains(nr.startContainer)){ nr.collapse(true); s.removeAllRanges(); s.addRange(nr); }
+  else if (up) placeCaretEnd(target);
+  else { try { const z = document.createRange(); z.selectNodeContents(target); z.collapse(true); s.removeAllRanges(); s.addRange(z); } catch(_){} }
+}
+boardEl.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t.classList?.contains("item-text") && t.isContentEditable) arrowLineNav(e, ".item-text");
+  else if (t.classList?.contains("task-text") && t.isContentEditable) arrowLineNav(e, ".task-text");
+});
 
 /* ---------- rich text in text notes: bold, italics, underline, highlight, lists, spacing… ----------
    A note keeps its plain words in n.text (previews, Trash, search, older copies of the app) and,
