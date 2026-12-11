@@ -1132,6 +1132,23 @@ body.viewing:not(.sub-draw) .draw-btn{display:none !important}
 .menu .set-item.c-ls .si{color:#2D7FB8} .menu .set-item.c-lp .si{color:#C63F77} .menu .set-item.c-cr .si{color:#E8663D} .menu .set-item.c-la .si{color:#B7791F} .menu .set-item.c-bg .si{color:#1E9CC8}
 .menu .set-item.danger .si{color:var(--danger)}
 .menu .set-item:disabled{opacity:.45;cursor:default}
+/* Settings groups: a tinted header with a colored icon, a status line and a triangle that turns when open */
+.set-grp{--gc:#505968;margin-top:.35rem}
+.set-grp[data-g="board"]{--gc:#2D6FA8} .set-grp[data-g="lessons"]{--gc:#24784C} .set-grp[data-g="subs"]{--gc:#B8336D} .set-grp[data-g="time"]{--gc:#6248B8}
+.set-gh{display:flex;align-items:center;gap:.65rem;width:100%;min-height:3.1rem;padding:.45rem .6rem;border:0;border-radius:.6rem;background:color-mix(in srgb,var(--gc) 12%,var(--chrome));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.set-gh:hover{background:color-mix(in srgb,var(--gc) 19%,var(--chrome))}
+.set-gh:focus-visible{outline:2px solid var(--gc);outline-offset:1px}
+.set-chip{width:1.9rem;height:1.9rem;border-radius:.5rem;background:var(--chrome);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.set-chip .si{width:1.1rem;height:1.1rem;color:var(--gc)}
+.set-gt{font-weight:800;font-size:1rem;line-height:1.2}
+.set-gh .set-t small{color:var(--muted)}
+.set-chev{width:1.15rem;height:1.15rem;flex:0 0 auto;color:var(--gc);transition:transform .15s}
+.set-gh[aria-expanded="true"] .set-chev{transform:rotate(90deg)}
+.set-gb{padding:.25rem 0 .2rem .35rem}
+.set-gb h3{margin-top:.35rem}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .set-grp .set-chip .si,:root:not([data-theme="light"]) .set-chev{color:color-mix(in srgb,var(--gc) 55%,#fff)} }
+:root[data-theme="dark"] .set-grp .set-chip .si,:root[data-theme="dark"] .set-chev{color:color-mix(in srgb,var(--gc) 55%,#fff)}
+@media (prefers-reduced-motion: reduce){ .set-chev{transition:none} }
 .menu .set-item:disabled:hover{background:none}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .set-tag.on{background:#173A28;color:#8FD9AE;border-color:#25553A} }
 :root[data-theme="dark"] .set-tag.on{background:#173A28;color:#8FD9AE;border-color:#25553A}
@@ -3128,7 +3145,12 @@ const SET_ICON = {
   del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   signout:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4"/>',
   signin:'<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 17l5-5-5-5M19 12H8"/>',
-  lessons:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'
+  lessons:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  cabinet:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M5 9h14M5 15h14M10 6h4M10 12h4M10 18h4"/>',
+  plan:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 11h5M10 15h5M10 18h3"/>',
+  board:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9h4M7 13h7"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>'
 };
 const setIco = k => `<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SET_ICON[k]}</svg>`;
 function setItem(act, label, o){
@@ -3136,38 +3158,69 @@ function setItem(act, label, o){
   const tag = o.tag ? `<span class="set-tag${o.tagOn ? " on" : ""}">${o.tag}</span>` : "";
   return `<button class="item set-item${o.cls ? " " + o.cls : ""}" data-set="${act}"${o.dis ? " disabled" : ""}>${setIco(o.ico || act)}<span class="set-t"><span class="set-n">${label}</span>${o.hint ? `<small>${o.hint}</small>` : ""}</span>${tag}</button>`;
 }
+/* Settings groups open and close with a click on their header. Which ones are open is remembered in
+   this browser; Lessons and Subs start open. A closed group's header still shows its status. */
+const SET_GROUPS_KEY = "floatle.setGroups";
+let setOpen = (() => { try { const o = JSON.parse(localStorage.getItem(SET_GROUPS_KEY)); return o && typeof o === "object" ? o : null; } catch(e){ return null; } })() || { lessons:true, subs:true };
+function setGroupOpen(id, on){
+  setOpen = { ...setOpen, [id]: on };
+  try { localStorage.setItem(SET_GROUPS_KEY, JSON.stringify(setOpen)); } catch(e){}
+}
+function setGroup(id, title, ico, summary, body, tag){
+  const open = !!setOpen[id];
+  return `<section class="set-grp" data-g="${id}">
+    <button type="button" class="set-gh" data-grp="${id}" aria-expanded="${open}" aria-controls="setg-${id}">
+      <span class="set-chip">${setIco(ico)}</span>
+      <span class="set-t"><span class="set-gt">${title}</span>${summary ? `<small>${summary}</small>` : ""}</span>
+      ${!open && tag ? tag : ""}<svg class="set-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SET_ICON.chev}</svg>
+    </button>
+    <div class="set-gb" id="setg-${id}"${open ? "" : " hidden"}>${body}</div>
+  </section>`;
+}
 function renderSettings(){
   const b = board();
   const unread = sb && userId && reports.length ? unreadCount() : 0;
   const bgNote = b.backdrop ? esc(b.backdrop.prov) : showOf(b) ? "Slideshow" : BGS[b.bg] ? "" : esc(bgInfo(b.bg).name);
-  $("setMenu").innerHTML = `
-    <label for="className">Board name</label>
-    <div style="padding:0 .6rem .4rem"><input type="text" id="className" value="${esc(b.name)}" maxlength="40"${frozen ? " disabled" : ""}></div>
+  const cls = classroomOn(), lo = lessonOf(b), nLs = state.lessons.length;
+  const schedOn = b.sched && b.sched.on, crawlOn = CRAWL_READY && crawlCfg(b).on;
+  const pill = (t, on) => `<span class="set-tag${on ? " on" : ""}">${t}</span>`;
+  const late = setItem("late", "Running late", { cls:"c-la", hint:"Start class without me", tag:lateActive(b) ? "On" : isPro() ? "" : "Pro", tagOn:lateActive(b) });
+  const boardBody = `
     <h3>Background</h3>
     <div class="bg-row">${Object.keys(BGS).map(k => `<button data-bg="${k}" aria-pressed="${b.bg===k && !showOf(b) && !b.backdrop}" title="${BGS[k]}" aria-label="${BGS[k]}" style="background:${BG_SWATCH[k]}"></button>`).join("")}</div>
     ${setItem("bg", "More backgrounds", { cls:"c-bg", hint:bgNote ? "Now: " + bgNote : "" })}
-    <div class="set-sec">Subs and class time</div>
-    ${setItem("plan", "Sub lesson plan", { cls:"c-lp", ico:"lessons", hint:"One page to print or share" })}
-    ${setItem("share", "Share with a sub", { cls:"c-sh", hint:"Link and QR code", tag:b.shareCode ? "On" : "", tagOn:true })}
-    ${sb && userId ? setItem("reports", "Sub reports", { cls:"c-rp", hint:"Notes your subs left", tag:unread ? unread + " new" : "", tagOn:true }) : ""}
-    ${setItem("sched", "Schedule boards", { cls:"c-sc", hint:"Switch by class period", tag:b.sched && b.sched.on ? fmtTime(b.sched.t) : isPro() ? "" : "Pro" })}
-    ${setItem("crawl", "Screen crawler", { cls:"c-cr", hint:"Ticker along the bottom", tag:CRAWL_READY && crawlCfg(b).on ? "On" : isPro() ? "" : "Pro", tagOn:CRAWL_READY && crawlCfg(b).on })}
-    ${setItem("late", "Running late", { cls:"c-la", hint:"Start class without me", tag:lateActive(b) ? "On" : isPro() ? "" : "Pro", tagOn:lateActive(b) })}
-    <div class="set-sec">This board</div>
-    ${setItem("lessons", "Saved lessons", { cls:"c-ls", hint:lessonOf(b) ? "Opened: " + esc(lessonOf(b).name) : "Save, name and reopen boards", tag:state.lessons.length ? String(state.lessons.length) : "" })}
     ${setItem("dup", "Duplicate")}
     ${setItem("expand", "Expand all notes")}
     ${setItem("collapse", "Minimize all notes")}
     ${b.ink && b.ink.length ? setItem("inkclear", "Clear the drawing", { ico:"ink" }) : ""}
+    ${setItem("del", "Delete this board", { cls:"danger", dis:state.boards.length < 2 })}`;
+  const lessonsBody = `
+    ${setItem("lessons", "Saved lessons", { cls:"c-ls", ico:"cabinet", hint:lo ? "Opened: " + esc(lo.name) : "Save, name and reopen boards", tag:nLs ? String(nLs) : "" })}
+    ${lo ? setItem("lessonsave", "Save changes to this lesson", { cls:"c-ls", ico:"lessons", hint:"Or press Ctrl+S (⌘S on a Mac)" }) : ""}`;
+  const subsBody = `
+    ${setItem("plan", "Sub lesson plan", { cls:"c-lp", ico:"plan", hint:"One page to print or share" })}
+    ${setItem("share", "Share with a sub", { cls:"c-sh", hint:"Link and QR code", tag:b.shareCode ? "On" : "", tagOn:true })}
+    ${sb && userId ? setItem("reports", "Sub reports", { cls:"c-rp", hint:"Notes your subs left", tag:unread ? unread + " new" : "", tagOn:true }) : ""}
+    ${late}`;
+  const timeBody = `
+    ${setItem("sched", "Schedule boards", { cls:"c-sc", hint:"Switch by class period", tag:schedOn ? fmtTime(b.sched.t) : isPro() ? "" : "Pro" })}
+    ${setItem("crawl", "Screen crawler", { cls:"c-cr", hint:"Ticker along the bottom", tag:crawlOn ? "On" : isPro() ? "" : "Pro", tagOn:crawlOn })}
+    ${cls ? "" : late}`;
+  const helpBody = `
     ${ftSetItems()}
-    <div class="set-sec">Backup and more</div>
-    ${setItem("export", "Export all boards", { hint:"Saves a backup file" })}
-    ${setItem("import", "Import boards", { hint:"From a backup file" })}
-    ${setItem("trash", "Trash", { tag:state.trash.length ? String(state.trash.length) : "" })}
     ${setItem("help", "Questions, problems and ideas", { hint:"Send a note to the Floatle team" })}
     ${setItem("feedback", "Send feedback", { hint:"2&ndash;3 minutes, anonymous" })}
-    <hr>
-    ${setItem("del", "Delete this board", { cls:"danger", dis:state.boards.length < 2 })}
+    ${setItem("export", "Export all boards", { hint:"Saves a backup file" })}
+    ${setItem("import", "Import boards", { hint:"From a backup file" })}
+    ${setItem("trash", "Trash", { tag:state.trash.length ? String(state.trash.length) : "" })}`;
+  $("setMenu").innerHTML = `
+    <label for="className">Board name</label>
+    <div style="padding:0 .6rem .4rem"><input type="text" id="className" value="${esc(b.name)}" maxlength="40"${frozen ? " disabled" : ""}></div>
+    ${setGroup("board", "This board", "board", "Background, layout and more", boardBody)}
+    ${setGroup("lessons", "Lessons", "cabinet", lo ? "Open: " + esc(lo.name) : nLs ? nLs + " saved" : "Save and reopen boards", lessonsBody)}
+    ${cls ? setGroup("subs", "Subs", "share", b.shareCode ? "Sharing is on" : "Plan, sharing and reports", subsBody, unread ? pill(unread + " new", true) : lateActive(b) ? pill("Late: on", true) : "") : ""}
+    ${setGroup("time", "Class time", "sched", schedOn ? "Scheduled for " + fmtTime(b.sched.t) : "Schedules and screen crawler", timeBody, crawlOn ? pill("Crawler on", true) : "")}
+    ${setGroup("help", "Help and backups", "help", "Tours, feedback, export and Trash", helpBody)}
     <hr>
     ${sb ? (isPro()
       ? setItem("pro", "Floatle Pro", { hint:proUntil ? "Active through " + new Date(proUntil).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }) : "Active", tag:"Pro", tagOn:true })
@@ -3214,7 +3267,7 @@ window.addEventListener("resize", () => document.querySelectorAll(".menu.open").
 function toggleMenu(btn, menu, force){
   const open = force ?? !menu.classList.contains("open");
   document.querySelectorAll(".menu.open").forEach(m => { if (m!==menu){ m.classList.remove("open"); } });
-  document.querySelectorAll("[aria-expanded=true]").forEach(b => { if (b!==btn) b.setAttribute("aria-expanded","false"); });
+  document.querySelectorAll("[aria-expanded=true]:not(.set-gh)").forEach(b => { if (b!==btn) b.setAttribute("aria-expanded","false"); });
   menu.classList.toggle("open", open);
   btn.setAttribute("aria-expanded", String(open));
   placeMenu(menu);
@@ -3299,6 +3352,15 @@ $("setMenu").addEventListener("input", e => {
 });
 $("setMenu").addEventListener("click", e => {
   const b = board();
+  const gh = e.target.closest("[data-grp]");
+  if (gh){
+    const id = gh.dataset.grp, on = !setOpen[id];
+    setGroupOpen(id, on); renderSettings();
+    const nb = $("setMenu").querySelector(`[data-grp="${id}"]`);
+    if (nb){ nb.focus(); if (on) nb.closest(".set-grp").scrollIntoView({ block:"nearest" }); }
+    track("settings_group_toggled", { group:id, open:on });
+    return;
+  }
   const bg = e.target.closest("[data-bg]");
   if (bg && frozen){ toggleMenu($("setBtn"), $("setMenu"), false); frozenToast(); return; }
   if (bg){
@@ -3326,6 +3388,7 @@ $("setMenu").addEventListener("click", e => {
   }
   if (act === "trash"){ toggleMenu($("setBtn"), $("setMenu"), false); openTrash(); return; }
   if (act === "lessons"){ toggleMenu($("setBtn"), $("setMenu"), false); openLessons(); return; }
+  if (act === "lessonsave"){ toggleMenu($("setBtn"), $("setMenu"), false); quickSaveLesson(); return; }
   if (act === "plan"){ toggleMenu($("setBtn"), $("setMenu"), false); openPlan(); return; }
   if (act === "bg"){ toggleMenu($("setBtn"), $("setMenu"), false); openBg(b.backdrop ? "slides" : null); return; }
   if (act === "inkclear"){ toggleMenu($("setBtn"), $("setMenu"), false); b.ink = []; save(); renderInkLayer(); toast("Drawing cleared from " + b.name + ".", undo); return; }
@@ -8486,6 +8549,7 @@ function ftGo(i){
   // going back past a panel's step closes that panel, so the step makes sense again
   if (s.id === "share" && !$("shareWrap").hidden) closeShare();
   if (s.id === "plan_make" && !$("planWrap").hidden) closePlan();
+  if (s.id === "plan_make" && !setOpen.subs){ setGroupOpen("subs", true); if ($("setMenu").classList.contains("open")) renderSettings(); }
   ftRun.lastKey = "";
   ftTick();
   setTimeout(() => {
@@ -8644,9 +8708,8 @@ $("shareWrap").addEventListener("click", e => { if (e.target.closest('[data-sh="
 /* Settings > Help and tours */
 function ftSetItems(){
   const on = classroomOn(), items = ftItems(), done = items.filter(i => i.done).length;
-  return `<div class="set-sec">Help and tours</div>
-    ${setItem("tour", "Take the tour", { ico:"tour", hint:"A 1-minute walkthrough" })}
-    ${on ? setItem("plantour", "Sub plan tour", { ico:"lessons", hint: isPro() ? "Includes the full plan" : "The one-page plan" }) : ""}
+  return `${setItem("tour", "Take the tour", { ico:"tour", hint:"A 1-minute walkthrough" })}
+    ${on ? setItem("plantour", "Sub plan tour", { ico:"plan", hint: isPro() ? "Includes the full plan" : "The one-page plan" }) : ""}
     ${setItem("checklist", "Getting started", { ico:"checklist", hint:"Things to try next", tag: done + " of " + items.length })}
     ${setItem("classroom", "Using Floatle for a classroom", { ico:"school", hint: on ? "On: Share, board codes and sub plans" : "Off: general notes, no sub sharing", tag: on ? "On" : "Off", tagOn:on })}`;
 }
