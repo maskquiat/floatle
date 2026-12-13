@@ -85,6 +85,25 @@ body.tabs-tight:not(.present) .date{display:none}
 .tab{border:1px solid transparent;background:transparent;padding:.45rem .8rem;border-radius:.5rem;white-space:nowrap;font-weight:700;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--chrome-2);color:var(--ink);border-color:var(--line)}
 .tab.add{font-weight:400}
+.tab{position:relative}
+.sub-dot{position:absolute;top:.08rem;right:.08rem;width:.72rem;height:.72rem;border-radius:50%;border:2px solid var(--chrome);cursor:pointer;padding:0}
+.sub-dot.live{background:#3FAE5A;box-shadow:0 0 0 2px rgba(63,174,90,.35),0 0 8px 2px rgba(63,174,90,.7);animation:subGlow 2.4s ease-in-out infinite}
+.sub-dot.earlier{background:#9AA3AC}
+@keyframes subGlow{50%{box-shadow:0 0 0 3px rgba(63,174,90,.2),0 0 12px 4px rgba(63,174,90,.45)}}
+@media (prefers-reduced-motion:reduce){.sub-dot.live{animation:none}}
+body.present .sub-dot{display:none}
+.sub-pop{position:fixed;z-index:9000;width:min(20rem,calc(100vw - 1.5rem));background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:.85rem 1rem .8rem}
+.sub-pop[hidden]{display:none}
+.sub-pop-h{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
+.sub-pop-h b{font-size:1rem;line-height:1.25}
+.sub-pop-h small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+.sub-pill{flex:none;font-size:.75rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;background:#E3F4E6;color:#1F6B33;white-space:nowrap}
+.sub-pill.off{background:var(--chrome-2);color:var(--muted)}
+.sub-pop ul{list-style:none;margin:.65rem 0 0;padding:0;display:grid;gap:.35rem;font-size:.9rem}
+.sub-pop li{display:flex;gap:.5rem;align-items:baseline}
+.sub-pop li span:first-child{flex:1 1 auto;color:var(--muted)}
+.sub-pop li span:last-child{font-weight:700;white-space:nowrap}
+.sub-pop .sub-foot{margin:.65rem 0 0;padding-top:.55rem;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);line-height:1.4}
 .bar-tools{display:contents}
 /* mid widths (landscape phones, small laptops): icons only so board tabs keep room */
 @media (max-width:1150px) and (min-width:701px){
@@ -1787,6 +1806,7 @@ async function onSignedIn(user){
   schedCheck(true);   // signing in on a classroom computer opens the board scheduled for right now
   syncShares();
   loadReports();
+  loadActivity();
   loadPlan().then(() => {   // Pro raises the document limits
     render();   // show or hide the "Pro" labels, and view-only boards, now that the plan is known
     tourAccountReady();
@@ -2015,7 +2035,7 @@ function timedAct(n, act, i){
     if (!I.t) return;
     unlockAudio();
     if (I.running){ tm.running = false; tm.rem = tm.endAt - now; }
-    else { tm.running = true; tm.endAt = now + (tm.rem ?? I.taskMs); }
+    else { tm.running = true; tm.endAt = now + (tm.rem ?? I.taskMs); if (viewing) logView("timer"); }
   } else if (act === "tnext"){
     if (!I.t) return;
     I.t.actual = Math.max(0, I.taskMs - I.rem);           // how long it really took
@@ -3008,7 +3028,7 @@ function renderNote(n){
 }
 function renderTabs(){
   tabsEl.innerHTML = state.boards.map(b =>
-    `<button class="tab${boardFrozen(b) ? " frz" : ""}" role="tab" data-board="${b.id}" aria-selected="${b.id===state.active}"${boardFrozen(b) ? ' title="View-only on the free plan"' : ""}>${esc(b.name)}</button>`).join("")
+    `<button class="tab${boardFrozen(b) ? " frz" : ""}" role="tab" data-board="${b.id}" aria-selected="${b.id===state.active}"${boardFrozen(b) ? ' title="View-only on the free plan"' : ""}>${esc(b.name)}${subDotHTML(b)}</button>`).join("")
     + `<button class="tab add edit-only" id="addClass" title="Add a new board">+ Class</button>`;
   $("presentTitle").textContent = board().name;
   requestAnimationFrame(() => {
@@ -3437,6 +3457,8 @@ $("setMenu").addEventListener("click", e => {
 });
 
 tabsEl.addEventListener("click", e => {
+  const dot = e.target.closest("[data-subdot]");
+  if (dot){ e.stopPropagation(); toggleSubPop(dot.dataset.subdot, dot); return; }
   if (e.target.id === "addClass"){
     if (!canAddBoard()){ boardLimitCard(); return; }
     const nb = { id:uid(), name:"Board " + (state.boards.length+1), bg:"pond", notes:[] };
@@ -4934,6 +4956,8 @@ async function renderShare(){
           <span><b>Let the sub see the lesson plan</b><small>A Lesson plan button on their view, to read or print the plan. <button type="button" class="linklike" data-sh="planopen">Edit the plan</button></small></span></label>
         <label class="share-opt"><input type="checkbox" data-sh="subdraw" ${b.subDraw !== false ? "checked" : ""}>
           <span><b>Let subs draw on this board</b><small>Pen, highlighter and eraser on the board and on Draw notes. Never saved, and your notes stay locked.</small></span></label>
+        <label class="share-opt"><input type="checkbox" data-sh="watchsub" ${b.watchSub !== false ? "checked" : ""}>
+          <span><b>Show me when a sub opens this board</b><small>A dot on this board's tab: green while it's on a screen, gray if it was opened earlier today. Click the dot for times. Floatle records only times, never who opened it.</small></span></label>
       </div>
     </div>
     <p class="share-help">Anyone with this code can view this board, but only you can edit it. A sub can type the code at <b>${esc(location.host)}</b>, and tap <b>Note for the teacher</b> to tell you how class went. Their notes show up under <b>Sub reports</b>.</p>
@@ -5112,6 +5136,10 @@ $("shareWrap").addEventListener("click", async e => {
     toast(btn.checked ? "Subs can open the lesson plan from this board." : "The Lesson plan button is off for subs on this board.");
   }
   else if (a === "planopen"){ e.preventDefault(); closeShare(); openPlan(); }
+  else if (a === "watchsub"){
+    b.watchSub = btn.checked; save(); renderTabs();
+    toast(btn.checked ? "You'll see a dot on this board's tab when a sub opens it." : "Floatle won't track when subs open this board.");
+  }
   else if (a === "subdraw"){
     b.subDraw = btn.checked; save();
     toast(btn.checked ? "Subs can draw on this board. Their drawings stay on their screen and are never saved."
@@ -5162,6 +5190,7 @@ async function loadShared(first){
   } catch(e){ error = e; }
   if (error){ if (first) showMissing(true); return; }
   if (!row || !row.data){ showMissing(false); return; }       // also covers "teacher stopped sharing"
+  logView(first ? "open" : "seen");
   if (!first && !viewMsg && (row.updated_ms || 0) <= sharedUpdated) return;
   if (!first && pen) return;   // a sub is mid-stroke: pick up the teacher's changes on the next check
   sharedUpdated = row.updated_ms || 0;
@@ -5207,6 +5236,82 @@ $("fullBtn").addEventListener("click", () => {
     else if (req){ const p = req.call(el); if (p && p.catch) p.catch(() => {}); }
   } catch(e){}
 });
+
+/* ---------- "a sub opened this board": a dot on the board's tab ----------
+   The sub view checks in every 20 seconds while its tab is the one on screen (loadShared), and each
+   check-in calls log_board_activity() (see floatle-sub-activity.sql), which records only times:
+   first opened, last seen, full screen, timer started, lesson plan opened. One row per device per day.
+   Nothing is recorded when the teacher turned this off in Share (b.watchSub === false) or when the
+   board's owner is the one viewing. Only the owner can read the rows. Rows are kept 30 days. */
+var subDev = "";
+function logView(ev){
+  if (!viewing || !sb || !VIEW_CODE) return;
+  if (!subDev){
+    subDev = lsGet("floatle.device");
+    if (!subDev){ const a = new Uint32Array(3); crypto.getRandomValues(a); subDev = Array.from(a, x => x.toString(36)).join("").slice(0, 20).padEnd(12, "0"); lsSet("floatle.device", subDev); }
+  }
+  sb.rpc("log_board_activity", { p_code:VIEW_CODE, p_device:subDev, p_day:todayISO(), p_event:ev }).then(() => {}, () => {});
+}
+document.addEventListener("fullscreenchange", () => { if (viewing && document.fullscreenElement) logView("present"); });
+document.addEventListener("webkitfullscreenchange", () => { if (viewing && document.webkitFullscreenElement) logView("present"); });
+
+var LIVE_MS = 90 * 1000;     // a check-in this recent means the board is on a screen now
+var activity = [], actSig = "", subPopFor = null;
+function watching(b){ return !!(b && b.shareCode && b.watchSub !== false); }
+function boardRows(id){ return activity.filter(r => r.board_id === id && r.day === todayISO()); }
+function subState(b){
+  if (viewing || !userId || !watching(b)) return "";
+  const rows = boardRows(b.id); if (!rows.length) return "";
+  return rows.some(r => Date.now() - Date.parse(r.last_seen) < LIVE_MS) ? "live" : "earlier";
+}
+function subDotHTML(b){
+  const st = subState(b); if (!st) return "";
+  const t = st === "live" ? "A sub has this board on screen now" : "A sub opened this board earlier today";
+  return `<span class="sub-dot ${st}" data-subdot="${b.id}" title="${t}. Click for times." aria-label="${t}"></span>`;
+}
+async function loadActivity(){
+  if (!sb || !userId || viewing) return;
+  const y = new Date(Date.now() - 864e5), since = y.getFullYear() + "-" + String(y.getMonth() + 1).padStart(2, "0") + "-" + String(y.getDate()).padStart(2, "0");
+  const { data, error } = await sb.from("board_activity").select("*").gte("day", since);
+  if (error) return;     // table not set up yet or offline: keep quiet
+  activity = data || [];
+  refreshSubDots();
+}
+function refreshSubDots(){
+  const sig = state.boards.map(b => b.id + ":" + subState(b)).join("|");
+  if (sig !== actSig){ actSig = sig; renderTabs(); }
+  if (subPopFor) renderSubPop();
+}
+var hm = t => t ? new Date(t).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : "";
+var earliest = (rows, k) => rows.map(r => r[k]).filter(Boolean).sort()[0] || "";
+function renderSubPop(){
+  const pop = $("subPop"), b = state.boards.find(x => x.id === subPopFor);
+  if (!pop || !b){ closeSubPop(); return; }
+  const rows = boardRows(b.id);
+  if (!rows.length || !watching(b)){ closeSubPop(); return; }
+  const live = subState(b) === "live";
+  const last = rows.map(r => r.last_seen).sort().pop();
+  const line = (label, t) => t ? `<li><span>${label}</span><span>${hm(t)}</span></li>` : "";
+  pop.innerHTML = `<div class="sub-pop-h"><b>${esc(b.name)}<small>Today, ${new Date().toLocaleDateString([], { weekday:"long", month:"short", day:"numeric" })}</small></b>
+      <span class="sub-pill${live ? "" : " off"}">${live ? "On screen now" : "Not on screen now"}</span></div>
+    <ul>${line("First opened", earliest(rows, "first_at"))}${line(live ? "Last check-in" : "Last seen", last)}${line("Shown full screen", earliest(rows, "present_at"))}${line("Timer started", earliest(rows, "timer_at"))}${line("Lesson plan opened", earliest(rows, "plan_at"))}</ul>
+    <p class="sub-foot">Opened on ${rows.length} device${rows.length > 1 ? "s" : ""}. Floatle can't see the classroom display itself: "on screen" means the board is the open tab on the sub's computer. Turn this off in <b>Share</b>.</p>`;
+}
+function toggleSubPop(id, anchor){
+  if (subPopFor === id){ closeSubPop(); return; }
+  let pop = $("subPop");
+  if (!pop){ pop = document.createElement("div"); pop.id = "subPop"; pop.className = "sub-pop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Sub activity today"); document.body.appendChild(pop); }
+  subPopFor = id; renderSubPop(); pop.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.top = (r.bottom + 10) + "px";
+  pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left - w / 2)) + "px";
+  loadActivity();
+}
+function closeSubPop(){ subPopFor = null; const p = $("subPop"); if (p) p.hidden = true; }
+document.addEventListener("click", e => { if (subPopFor && !e.target.closest("#subPop") && !e.target.closest("[data-subdot]")) closeSubPop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && subPopFor) closeSubPop(); });
+addEventListener("resize", () => { if (subPopFor) closeSubPop(); });
+setInterval(() => { if (document.visibilityState === "visible" && userId && !viewing){ loadActivity(); } }, 30000);
 
 /* ---------- sub reports: a substitute leaves an end-of-day note for the teacher ----------
    Subs send through the submit_sub_report() function (see floatle-sub-reports.sql), which
@@ -8147,6 +8252,7 @@ function openLpSide(){
   $("lpSide").hidden = false; $("planBtn").setAttribute("aria-expanded", "true");
   setTimeout(() => $("lpSideClose").focus(), 30);
   track("sub_plan_opened_by_sub");
+  logView("plan");
 }
 function closeLpSide(){ $("lpSide").hidden = true; $("planBtn").setAttribute("aria-expanded", "false"); }
 $("planBtn").addEventListener("click", () => { if ($("lpSide").hidden) openLpSide(); else closeLpSide(); });
