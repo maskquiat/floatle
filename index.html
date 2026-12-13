@@ -268,6 +268,25 @@ body.present .exit-present{display:inline-flex}
 .btn:disabled:hover{background:var(--chrome)}
 
 /* ---------- trash ---------- */
+.imp-panel{max-width:40rem}
+.imp-drop{display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:1.2rem;border:2px dashed var(--line);border-radius:.8rem;text-align:center;cursor:pointer}
+.imp-drop.over{border-color:var(--accent);background:var(--chrome-2)}
+.imp-drop small,.imp-help{color:var(--muted);font-size:.85rem;line-height:1.4}
+.imp-or{text-align:center;color:var(--muted);font-size:.85rem;margin:.6rem 0 .3rem}
+.imp-paste{width:100%;min-height:7rem;font:inherit;font-size:.9rem;padding:.5rem;border:1px solid var(--line);border-radius:.5rem;background:var(--chrome-2);color:var(--ink);resize:vertical;box-sizing:border-box}
+.imp-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:flex-end;margin-top:.7rem}
+.imp-name{display:flex;flex-direction:column;gap:.25rem;margin:.2rem 0 .6rem;font-weight:700;font-size:.9rem}
+.imp-name input{font:inherit;font-weight:400;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.5rem;background:var(--chrome-2);color:var(--ink)}
+.imp-parts{display:grid;gap:.4rem}
+.imp-part{display:flex;gap:.55rem;align-items:flex-start;padding:.5rem .6rem;border:1px solid var(--line);border-radius:.6rem}
+.imp-part input{margin-top:.2rem}
+.imp-part b{display:block}
+.imp-part span{display:block;color:var(--muted);font-size:.85rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;max-height:5.2em;overflow:hidden}
+.imp-sw{display:inline-block;width:.7rem;height:.7rem;border-radius:.2rem;margin-right:.35rem;vertical-align:-.05rem;border:1px solid rgba(0,0,0,.2)}
+.imp-miss{margin-top:.6rem;font-size:.85rem;color:var(--muted)}
+.imp-miss summary{cursor:pointer}
+.imp-miss p{white-space:pre-wrap;max-height:8rem;overflow:auto;margin:.3rem 0 0}
+.lp-data{display:block;flex-basis:100%;font-size:2px;line-height:2px;color:#fff;word-break:break-all;user-select:none;-webkit-user-select:none}
 .trash-wrap{position:fixed;inset:0;z-index:2000;background:rgba(10,20,30,.45);display:grid;place-items:center;padding:1rem}
 .trash-wrap[hidden]{display:none}
 .trash-panel{width:100%;max-width:34rem;max-height:min(82vh,42rem);overflow:auto;background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:.9rem;padding:1rem 1.1rem;box-shadow:0 20px 50px rgba(0,0,0,.35)}
@@ -1476,6 +1495,12 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
     <div class="trash-head"><h2 id="trashTitle">Trash</h2><button class="btn" id="trashClose">Done</button></div>
     <p class="trash-sub">Deleted notes, boards and saved lessons stay here for 30 days, then are removed for good.</p>
     <div id="trashList"></div>
+  </div>
+</div>
+<div class="trash-wrap" id="impWrap" hidden>
+  <div class="trash-panel imp-panel" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <div class="trash-head"><h2 id="impTitle">Import a lesson plan</h2><button class="btn" data-imp="close" id="impClose">Close</button></div>
+    <div id="impBody"></div>
   </div>
 </div>
 <div class="trash-wrap share-wrap" id="shareWrap" hidden>
@@ -3251,7 +3276,8 @@ function renderSettings(){
     ${setItem("del", "Delete this board", { cls:"danger", dis:state.boards.length < 2 })}`;
   const lessonsBody = `
     ${setItem("lessons", "Saved lessons", { cls:"c-ls", ico:"cabinet", hint:lo ? "Opened: " + esc(lo.name) : "Save, name and reopen boards", tag:nLs ? String(nLs) : "" })}
-    ${lo ? setItem("lessonsave", "Save changes to this lesson", { cls:"c-ls", ico:"lessons", hint:"Or press Ctrl+S (⌘S on a Mac)" }) : ""}`;
+    ${lo ? setItem("lessonsave", "Save changes to this lesson", { cls:"c-ls", ico:"lessons", hint:"Or press Ctrl+S (⌘S on a Mac)" }) : ""}
+    ${setItem("import", "Import a lesson plan", { cls:"c-ls", ico:"lessons", hint:"Word, PDF or pasted text into a new board", tag:isPro() ? "" : "Pro" })}`;
   const subsBody = `
     ${setItem("plan", "Sub lesson plan", { cls:"c-lp", ico:"plan", hint:"One page to print or share" })}
     ${setItem("share", "Share with a sub", { cls:"c-sh", hint:"Link and QR code", tag:b.shareCode ? "On" : "", tagOn:true })}
@@ -3443,6 +3469,7 @@ $("setMenu").addEventListener("click", e => {
   }
   if (act === "trash"){ toggleMenu($("setBtn"), $("setMenu"), false); openTrash(); return; }
   if (act === "lessons"){ toggleMenu($("setBtn"), $("setMenu"), false); openLessons(); return; }
+  if (act === "import"){ toggleMenu($("setBtn"), $("setMenu"), false); if (!isPro()){ proToast("Lesson plan imports"); return; } openImport(); return; }
   if (act === "lessonsave"){ toggleMenu($("setBtn"), $("setMenu"), false); quickSaveLesson(); return; }
   if (act === "plan"){ toggleMenu($("setBtn"), $("setMenu"), false); openPlan(); return; }
   if (act === "bg"){ toggleMenu($("setBtn"), $("setMenu"), false); openBg(b.backdrop ? "slides" : null); return; }
@@ -8316,6 +8343,7 @@ function planGlance(b){
 const PLAN_CSS = `
 .lp{font-family:"Atkinson Hyperlegible","Segoe UI",Arial,sans-serif;color:#1B2530;background:#fff;font-size:14px;line-height:1.38;display:flex;flex-direction:column;gap:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lp *{box-sizing:border-box}
+.lp-data{display:block;flex-basis:100%;font-size:2px;line-height:2px;color:#fff;word-break:break-all;user-select:none;-webkit-user-select:none}
 .lp h1,.lp h2,.lp h3,.lp p{margin:0}
 .lp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:8px;border-bottom:3px solid #1B2530}
 .lp-brand{display:flex;align-items:baseline;gap:9px}
@@ -8422,9 +8450,356 @@ function planBody(b, o){
       <div><b>Interruptions</b><span>☐ None</span><span>☐ Fire drill</span><span>☐ Lockdown drill</span><span>☐ Shelter-in-place</span><span>☐ Assembly</span><span>☐ Other</span></div>
       <div><b>How the class did</b><span>☐ Great day</span><span>☐ A few concerns</span><span>☐ Needs follow-up</span></div>
       <span class="blank" style="height:26px"></span><span class="blank" style="height:26px"></span>Your name: ______________________</section></div>`;
-  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(MADE_WITH)}</span></footer>`;
+  h += `<footer class="lp-foot"><span>Notes about students: first names or initials only.</span><span>${L(MADE_WITH)}</span>${planDataHTML(b, steps, glance)}</footer>`;
   return `<div class="lp${o.tight ? " tight" : ""}">${h}</div>`;
 }
+/* A plan Floatle printed carries a tiny, invisible copy of its board's lesson (names, minutes, directions;
+   never anything about students), so importing that PDF later rebuilds the board exactly. */
+function planDataHTML(b, steps, glance){
+  try {
+    const g = k => { const x = glance.find(a => a[1] === k); return x ? x[2].text.trim() : ""; };
+    const d = { v:1, name:b.name || "", obj:g("obj"), now:g("now"), hw:g("hw"), notes:((b.plan || {}).notes || "").trim(), period:(b.plan || {}).period || "",
+      steps:steps.map(s => ({ n:s.name, m:s.min || 0, s:stepSub(s) })),
+      mats:(b.notes || []).filter(n => n.kind === "materials").flatMap(n => (n.mats || []).map(m => m.k)),
+      vocab:(b.notes || []).filter(n => n.kind === "cards").flatMap(n => (n.cards || []).filter(c => (c.f || "").trim()).map(c => [c.f, c.b || ""])).slice(0, 60) };
+    // letters and digits only: PDF printers garble symbols like = + / : in tiny text
+    const hex = Array.from(new TextEncoder().encode(JSON.stringify(d)), x => x.toString(16).padStart(2, "0")).join("");
+    return `<span class="lp-data" aria-hidden="true">FLOATLEDATA${hex}ENDDATA</span>`;
+  } catch(e){ return ""; }
+}
+
+/* ---------- Import a lesson plan (Pro): Word, PDF or pasted text becomes a new board ----------
+   Everything is read on this computer. Floatle looks for the headings most plans use (Objective, Do Now /
+   Warm-up, Agenda / Procedures, Homework, Materials, Vocabulary, Exit ticket, Notes for the sub, and lesson
+   phases like Mini-lesson or Guided practice) and builds notes from them: an Objective, Do Now and Homework,
+   an Agenda (plus a Timed note when the plan gives minutes), Materials pictures, Flashcards for vocabulary,
+   and the sub notes on the plan. Accommodations, IEP and 504 sections are left out on purpose.
+   The teacher checks what was found before the board is made. */
+const IMP_LIBS = {
+  mammoth:"https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
+  pdf:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+  pdfWorker:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"
+};
+const impLoaded = {};
+function impScript(src){
+  return impLoaded[src] || (impLoaded[src] = new Promise((res, rej) => {
+    const el = document.createElement("script"); el.src = src; el.onload = res;
+    el.onerror = () => { delete impLoaded[src]; rej(new Error("load")); };
+    document.head.appendChild(el);
+  }));
+}
+let imp = null;   // { step:"pick"|"busy"|"review", res, name, keep:{}, file, text }
+function openImport(){
+  imp = { step:"pick" }; renderImport(); $("impWrap").hidden = false;
+  setTimeout(() => $("impClose").focus(), 30);
+  track("plan_import_opened");
+}
+function closeImport(){ imp = null; $("impWrap").hidden = true; }
+const IMP_PRIVACY = "Leave out student names and anything from IEPs or 504 plans. Floatle reads the plan on this computer; it isn't uploaded.";
+function renderImport(){
+  const box = $("impBody"); if (!imp) return;
+  if (imp.step === "busy"){ box.innerHTML = `<p class="share-intro">${esc(imp.msg || "Reading your plan…")}</p>`; return; }
+  if (imp.step === "pick"){
+    box.innerHTML = `<p class="share-intro">Turn a lesson plan, including an old one, into a new board. Floatle finds the objective, Do Now, agenda, homework, materials and vocabulary, and you check them before the board is made.</p>
+      <label class="imp-drop" id="impDrop" tabindex="0"><b>Choose a Word or PDF file</b><small>or drag it here · .docx or .pdf, up to 15 MB</small>
+        <input type="file" id="impFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
+      <div class="imp-or">or paste your plan (from Google Docs, an email, anywhere)</div>
+      <textarea class="imp-paste" id="impText" placeholder="Objective: Students will be able to…&#10;Do Now: …&#10;Agenda:&#10;1. Do Now (5 min)&#10;2. Mini-lesson (10 min)&#10;Homework: …"></textarea>
+      <div class="imp-row"><button class="btn primary" data-imp="read">Read the pasted plan</button></div>
+      <p class="imp-help">${IMP_PRIVACY} Tip: Floatle's own printed sub plans import exactly.</p>`;
+    return;
+  }
+  const r = imp.res, k = imp.keep;
+  const parts = [];
+  const add = (id, title, color, body) => { if (body) parts.push(`<label class="imp-part"><input type="checkbox" data-keep="${id}" ${k[id] !== false ? "checked" : ""}><div><b><i class="imp-sw" style="background:${color}"></i>${title}</b><span>${esc(body)}</span></div></label>`); };
+  add("objective", "Objective", "#FFE48A", r.objective);
+  add("donow", "Do Now", "#BFEBD3", r.donow);
+  if (r.steps.length){
+    const timed = r.steps.some(s => s.min);
+    add("agenda", `Agenda (${r.steps.length} step${r.steps.length > 1 ? "s" : ""})`, "#BFDDF5", r.steps.map((s, i) => `${i + 1}. ${s.name}${s.min ? " · " + s.min + " min" : ""}`).join("\n"));
+    if (timed) add("timed", "Timed note for the same steps", "#D9CCF5", "Total " + r.steps.reduce((a, s) => a + (s.min || 0), 0) + " min. Directions under each step go on the sub lesson plan.");
+  }
+  add("homework", "Homework", "#F7C6D4", r.homework);
+  const matNames = r.mats.map(m => MAT_NAME[m]).concat(r.matsOther);
+  add("materials", "Materials", "#EEE9DD", matNames.join(", "));
+  add("vocab", `Flashcards (${r.vocab.length} word${r.vocab.length === 1 ? "" : "s"})`, "#BFDDF5", r.vocab.slice(0, 8).map(v => v[0] + (v[1] ? " – " + v[1] : "")).join("\n") + (r.vocab.length > 8 ? "\n…" : ""));
+  add("notes", "Notes for the sub (on the sub lesson plan)", "#FFE0EC", r.notes);
+  const found = parts.length;
+  box.innerHTML = `<label class="imp-name">Board name<input id="impName" maxlength="60" value="${esc(imp.name)}"></label>
+    ${found ? `<p class="share-intro" style="margin:0 0 .5rem">${r.exact ? "This is a Floatle plan, so everything came back exactly." : "Here's what Floatle found. Uncheck anything you don't want."}</p><div class="imp-parts">${parts.join("")}</div>`
+      : `<p class="share-intro"><b>Floatle couldn't find the usual headings in this plan.</b> Try adding headings like Objective, Do Now, Agenda and Homework, or paste just those parts.</p>`}
+    ${r.left.length ? `<details class="imp-miss"><summary>${r.left.length} line${r.left.length > 1 ? "s" : ""} Floatle didn't place</summary><p>${esc(r.left.slice(0, 60).join("\n"))}</p></details>` : ""}
+    <div class="imp-row">
+      <button class="btn" data-imp="back">Start over</button>
+      <button class="btn primary" data-imp="make"${found ? "" : " disabled"}>Create the board</button>
+    </div>
+    <p class="imp-help">You can add timers, flashcards, pictures and more after it's made. The board opens as a new tab at the top.</p>`;
+}
+// ----- turning a file into lines: { t:text, h:looks like a heading, li:a list item } -----
+async function impLinesFromDocx(buf){
+  await impScript(IMP_LIBS.mammoth);
+  const { value } = await window.mammoth.convertToHtml({ arrayBuffer:buf });
+  const doc = new DOMParser().parseFromString("<div>" + value + "</div>", "text/html"), out = [];
+  const txt = el => { const c = el.cloneNode(true); c.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return c.textContent; };
+  const walk = el => {
+    for (const ch of el.children){
+      const tag = ch.tagName;
+      if (/^H[1-6]$/.test(tag)) out.push({ t:txt(ch), h:true });
+      else if (tag === "P"){
+        const t = txt(ch), strong = [...ch.querySelectorAll("strong,b")].map(x => x.textContent).join("");
+        t.split("\n").forEach((line, i) => out.push({ t:line, h:i === 0 && strong.trim() && strong.trim() === t.trim() && t.length < 70 }));
+      }
+      else if (tag === "UL" || tag === "OL") ch.querySelectorAll(":scope > li").forEach(li => {
+        const own = li.cloneNode(true); own.querySelectorAll("ul,ol").forEach(x => x.remove());
+        out.push({ t:txt(own), li:true });
+        li.querySelectorAll(":scope > ul > li, :scope > ol > li").forEach(sub => out.push({ t:txt(sub), li:true, sub:true }));
+      });
+      else if (tag === "TABLE") ch.querySelectorAll("tr").forEach(tr => {
+        const cells = [...tr.children].map(td => txt(td).trim()).filter(Boolean);
+        if (!cells.length) return;
+        if (cells.length > 1 && cells[0].length < 45){ out.push({ t:cells[0], h:true }); cells.slice(1).forEach(c => c.split("\n").forEach(line => out.push({ t:line }))); }
+        else cells.forEach(c => c.split("\n").forEach(line => out.push({ t:line })));
+      });
+      else walk(ch);
+    }
+  };
+  walk(doc.body.firstElementChild);
+  return out;
+}
+async function impLinesFromPdf(buf){
+  await impScript(IMP_LIBS.pdf);
+  const pdfjs = window.pdfjsLib; pdfjs.GlobalWorkerOptions.workerSrc = IMP_LIBS.pdfWorker;
+  const pdf = await pdfjs.getDocument({ data:buf }).promise, out = [];
+  for (let p = 1; p <= Math.min(pdf.numPages, 30); p++){
+    const page = await pdf.getPage(p), tc = await page.getTextContent(), rows = [];
+    tc.items.forEach(it => {
+      if (!it.str) return;
+      const x = it.transform[4], y = it.transform[5], h = Math.abs(it.transform[3]) || 10;
+      let row = rows.find(r => Math.abs(r.y - y) < Math.max(.5, Math.min(h, r.h) * .4) && Math.abs(r.h - h) < Math.max(h, r.h) * .5);
+      if (!row){ row = { y, h, items:[] }; rows.push(row); }
+      row.items.push({ x, w:it.width || 0, s:it.str });
+    });
+    rows.sort((a, b) => b.y - a.y).forEach(r => {
+      r.items.sort((a, b) => a.x - b.x);
+      let t = "", end = null;
+      r.items.forEach(i => { if (end !== null && i.x - end > 1.5 && !/\s$/.test(t) && !/^\s/.test(i.s)) t += i.x - end > 18 ? "   " : " "; t += i.s; end = i.x + i.w; });
+      out.push({ t, big:r.h });
+    });
+  }
+  // the biggest text on the page reads as a heading
+  const sizes = out.map(l => l.big).sort((a, b) => a - b), body = sizes[Math.floor(sizes.length / 2)] || 10;
+  out.forEach(l => { l.h = l.big > body * 1.15 && l.t.trim().length < 70; });
+  return out;
+}
+const impLinesFromText = s => String(s || "").replace(/\r\n?/g, "\n").split("\n").map(t => ({ t, li:/^\s*([-*•·▪◦‣]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(t) }));
+// ----- reading the lines -----
+const IMP_SEC = [
+  ["skip", /^(accommodations?|modifications?|iep|504|ell supports?|special education|student(s)? with|differentiation|standards?|ccss|ngss|common core|teks|state standards?|if something comes up|before you leave|also on the board|done\s+minutes|teacher reflection|reflection on (the )?lesson)\b/],
+  ["meta-name", /^(lesson plan for|lesson plan|lesson title|lesson name|lesson topic|title|topic|unit|lesson)\b/],
+  ["meta-period", /^(period|class period|block|pd\.?)\s*(\d+\b|\b)/],
+  ["meta-skip", /^(date|teacher|grade|subject|course|class|room|time|duration|substitute lesson plan)\b/],
+  ["notes", /^(notes? for (the )?sub(stitute)?s?|sub(stitute)? notes|for the sub(stitute)?|special (notes|instructions)|important notes|notes for the substitute teacher|sub plans? notes)\b/],
+  ["objective", /^(learning objectives?|lesson objectives?|objectives?|content objectives?|language objectives?|aims?|goals?|learning targets?|learning goals?|targets?|swbat|essential questions?|big idea|eq)\b/],
+  ["donow", /^(do[- ]?now|warm[- ]?ups?|bell ?ringers?|bell work|starters?|openers?|entry (task|ticket|slip)|anticipatory set|hook)\b/],
+  ["agenda", /^(agenda|today'?s agenda|today'?s plan|lesson (flow|sequence|procedures?|activities|outline|steps|plan)|procedures?|activities|instructional (sequence|activities|procedures|plan)|sequence of (activities|instruction)|outline|plan for (the day|today)|schedule|class schedule|steps|lesson)\b/],
+  ["homework", /^(homework|hw|home work|at[- ]home (work|practice)|assignment due|due next class)\b/],
+  ["materials", /^(materials?( needed)?|resources?|supplies|you will need|students will need|what students need|technology|equipment|handouts?)\b/],
+  ["vocab", /^(vocabulary|vocab|key (terms|words|vocabulary)|word bank|new words|academic (language|vocabulary)|terms to know|tier [23] words|glossary)\b/]
+];
+// a lesson phase used as a heading becomes an agenda step; what's under it becomes the sub's directions
+const IMP_PHASE = /^(mini[- ]?lesson|direct instruction|instruction|modell?ing|i do|we do|you do|guided practice|independent (practice|work|reading)|group (work|activity)|partner (work|activity)|pair work|stations?|centers?|lab|discussion|class discussion|read[- ]?aloud|shared reading|close reading|review|introduction|intro|opening|activity( \d+)?|practice|application|exploration|explore|explain|elaborate|engage|evaluate|closure|closing|wrap[- ]?up|exit (ticket|slip)|check for understanding|cfu|assessment|quiz|test|presentation|game|video|small groups?)\b/;
+function impMinutes(t){
+  let m = /\(?\b(\d{1,3})\s*(?:-|–|to)?\s*(?:\d{1,3}\s*)?(min|mins|minutes|m)\b\.?\)?/i.exec(t), min = 0;
+  if (m) min = +m[1];
+  else if ((m = /\b(\d{1,2}):(\d{2})\s*(?:am|pm)?\s*[-–—to]+\s*(\d{1,2}):(\d{2})/i.exec(t))){ let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (b < a) b += 12 * 60; min = b - a; }
+  else if ((m = /\b(\d{1,3})\s*['’]/.exec(t))) min = +m[1];
+  if (!m || !(min > 0 && min <= 240)) return { min:0, t };
+  return { min, t:(t.slice(0, m.index) + t.slice(m.index + m[0].length)).replace(/\s*[-–—:|,]\s*$/, "").replace(/^\s*[-–—:|,]\s*/, "").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim() };
+}
+function impMatch(name){
+  const s = name.toLowerCase();
+  const alias = { chromebook:"laptop", computer:"laptop", ipad:"tablet", "pencil case":"pencil", "composition book":"notebook", journal:"notebook", "spiral":"notebook",
+    worksheet:"handout", "work sheet":"handout", packet:"handout", "graphic organizer":"handout", "exit ticket":"handout", earbuds:"headphones", "ear buds":"headphones",
+    crayons:"colored-pencils", "colored pencil":"colored-pencils", "colour":"colored-pencils", "novel":"reading-book", "book":"reading-book", "agenda book":"planner",
+    "index card":"index-cards", "notecards":"index-cards", "note cards":"index-cards", "dry erase":"markers", "expo":"markers", "glue stick":"glue", "paintbrush":"paint-brush" };
+  for (const [k, l] of MATS) if (s.includes(l.toLowerCase()) || s.includes(k.replace(/-/g, " "))) return k;
+  for (const [a, k] of Object.entries(alias)) if (s.includes(a)) return k;
+  return null;
+}
+function impParse(lines, fname){
+  const r = { name:"", objective:"", donow:"", homework:"", notes:"", period:"", steps:[], mats:[], matsOther:[], vocab:[], left:[] };
+  const acc = { objective:[], donow:[], homework:[], notes:[] };
+  let sec = null, step = null, first = true;
+  const clean = t => String(t || "").replace(/ /g, " ").replace(/[\t ]+/g, " ").trim();
+  const strip = t => t.replace(/^([-*•·▪◦‣➢➤►]|\d{1,2}[.)]|[a-z][.)]|\(\d{1,2}\)|step \d+[:.)]?)\s+/i, "").trim();
+  const newStep = (raw, li) => {
+    const { min, t } = impMinutes(raw);
+    let name = t, sub = "";
+    const cut = /^(.{2,60}?)(?::\s+|\s+[-–—]\s+)(.+)$/.exec(t);
+    if (cut && (t.length > 45 || !li || IMP_PHASE.test(cut[1].toLowerCase()) || /^(do[- ]?now|warm[- ]?up|bell ?ringer)\b/i.test(cut[1]))){ name = cut[1]; sub = cut[2]; }
+    else if (t.length > 70){ const s1 = /^(.{8,70}?[.!?])\s+(.+)$/.exec(t); if (s1){ name = s1[1].replace(/[.]$/, ""); sub = s1[2]; } }
+    step = { name:name.trim().slice(0, 80), min, sub:sub ? [sub] : [] };
+    if (step.name) r.steps.push(step); else step = null;
+  };
+  const addMats = t => t.split(/[,;•]|\s+and\s+/i).map(x => x.replace(/^\s*(a|an|the|their|your|students'?)\s+/i, "").trim()).filter(x => x && x.length < 50).forEach(x => {
+    const k = impMatch(x); if (k){ if (!r.mats.includes(k)) r.mats.push(k); } else if (!r.matsOther.includes(x)) r.matsOther.push(x.charAt(0).toUpperCase() + x.slice(1));
+  });
+  const addVocab = t => {
+    const m = /^(.{1,40}?)\s*(?:[:=]|\s[-–—]\s|\s\(|\t)\s*(.+?)\)?$/.exec(t);
+    if (m) r.vocab.push([m[1].trim(), m[2].trim()]); else if (t.length < 40) t.split(/[,;]/).map(x => x.trim()).filter(Boolean).forEach(x => r.vocab.push([x, ""]));
+  };
+  const put = (t, L) => {
+    if (sec === "objective" || sec === "donow" || sec === "homework" || sec === "notes") acc[sec].push(t);
+    else if (sec === "agenda"){ if (step && !L.li && t.length > 70) step.sub.push(t); else if (step && L.sub) step.sub.push(t); else newStep(t, L.li); }
+    else if (sec === "phase"){ if (step) step.sub.push(t); }
+    else if (sec === "materials") addMats(t);
+    else if (sec === "vocab") addVocab(t);
+    else if (sec !== "skip") r.left.push(t);
+  };
+  for (const L of lines){
+    const raw = clean(L.t); if (!raw) continue;
+    const t = strip(raw), low = t.toLowerCase().replace(/^[^a-z0-9]+/, "");
+    if (!t) continue;
+    // "Students will be able to…" or "I can…" is an objective even without a heading
+    if (/^(students will be able to|swbat|i can|i will)\b/i.test(t) && sec !== "objective" && !acc.objective.length){ sec = "objective"; step = null; first = false; acc.objective.push(t); continue; }
+    if (sec === "agenda" && L.li && !L.h){ put(t, L); continue; }
+    const pm = /^(?:period|pd\.?|block)\s*(\d{1,2}[a-z]?)\b/i.exec(t);
+    if (pm && t.length < 40 && !r.period){ r.period = pm[1]; first = false; continue; }
+    let hit = null;
+    for (const [id, re] of IMP_SEC){
+      const m = re.exec(low); if (!m) continue;
+      const after = t.slice(m[0].length);
+      // a heading is the word alone, or followed by ":" / "-" / "(10 min)"; "Homework will be checked" isn't one
+      if (/^\s*$/.test(after) || /^\s*(\([^)]*\))?\s*[:\-–—|]/.test(after) || (/^\s*\(/.test(after) && after.trim().length < 20) || (L.h && after.trim().length < 30)){
+        hit = { id, rest:after.replace(/^\s*(\([^)]*\))?\s*[:\-–—|]?\s*/, "").trim(), mins:impMinutes(t).min }; break;
+      }
+    }
+    if (!hit){
+      const m = IMP_PHASE.exec(low);
+      if (m && (t.length < 70 || /^\s*(\([^)]*\))?\s*[:\-–—|]/.test(t.slice(m[0].length)))){ const after = t.slice(m[0].length); if (/^\s*$/.test(after) || /^\s*(\([^)]*\))?\s*[:\-–—|]/.test(after) || /^\s*\(/.test(after) || /^\s*\d/.test(after) || L.h){
+        const tm = impMinutes(t), nm = t.slice(0, m[0].length + (t.length - low.length)).trim();
+        step = { name:nm || t, min:tm.min, sub:[] }; r.steps.push(step); sec = "phase"; first = false;
+        const rest = impMinutes(t.slice(nm.length)).t.replace(/^[\s:\-–—|]+/, "").trim(); if (rest) step.sub.push(rest);
+        continue;
+      } }
+    }
+    if (hit) first = false;
+    if (hit){
+      if (hit.id === "meta-name"){ if (hit.rest && !r.name) r.name = hit.rest; sec = null; continue; }
+      if (hit.id === "meta-period"){ if (hit.rest) r.period = hit.rest.slice(0, 20); sec = null; continue; }
+      if (hit.id === "meta-skip"){ sec = null; continue; }
+      sec = hit.id; step = null;
+      if (sec === "donow" && hit.mins){ r.donowMin = hit.mins; }
+      if (hit.rest) put(hit.id === "donow" ? impMinutes(hit.rest).t : hit.rest, L);
+      continue;
+    }
+    if (!sec && !r.name && t.length < 70 && (L.h || first)){ r.name = t; first = false; continue; }
+    first = false;
+    put(t, L);
+  }
+  ["objective", "donow", "homework", "notes"].forEach(k => { r[k] = acc[k].join("\n").trim(); });
+  r.steps.forEach(s => { s.sub = s.sub.join(" ").trim(); });
+  // the Do Now goes first in the agenda when the plan has one but its agenda doesn't list it
+  if (r.donow && r.steps.length && !r.steps.some(s => /do[- ]?now|warm[- ]?up|bell ?ring/i.test(s.name))) r.steps.unshift({ name:"Do Now", min:r.donowMin || 0, sub:"" });
+  if (!r.name) r.name = String(fname || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_]+/g, " ").trim().slice(0, 60);
+  return r;
+}
+// a plan printed by Floatle: read the board back exactly
+function impFloatle(text){
+  const m = /F\s*L\s*O\s*A\s*T\s*L\s*E\s*D\s*A\s*T\s*A([0-9a-f\s]+?)E\s*N\s*D\s*D\s*A\s*T\s*A/.exec(text); if (!m) return null;
+  try {
+    const hex = m[1].replace(/\s+/g, ""); if (hex.length % 2) return null;
+    const d = JSON.parse(new TextDecoder().decode(new Uint8Array(hex.match(/../g).map(x => parseInt(x, 16)))));
+    if (!d || d.v !== 1) return null;
+    return { exact:true, name:d.name || "", objective:d.obj || "", donow:d.now || "", homework:d.hw || "", notes:d.notes || "", period:d.period || "",
+      steps:(d.steps || []).map(s => ({ name:String(s.n || ""), min:+s.m || 0, sub:String(s.s || "") })).filter(s => s.name),
+      mats:(d.mats || []).filter(k => MAT_NAME[k]), matsOther:[], vocab:(d.vocab || []).map(v => [String(v[0] || ""), String(v[1] || "")]), left:[] };
+  } catch(e){ return null; }
+}
+function impDone(res, name){
+  imp.res = res; imp.name = (res.name || name || "Imported lesson").slice(0, 60); imp.keep = {}; imp.step = "review"; renderImport();
+  track("plan_import_read", { exact:!!res.exact, steps:res.steps.length, found:["objective","donow","homework","notes"].filter(k => res[k]).length + (res.mats.length ? 1 : 0) + (res.vocab.length ? 1 : 0) });
+}
+async function impRead(kind, payload, fname){
+  imp.step = "busy"; imp.msg = "Reading your plan…"; renderImport();
+  try {
+    let lines;
+    if (kind === "docx") lines = await impLinesFromDocx(payload);
+    else if (kind === "pdf") lines = await impLinesFromPdf(payload);
+    else lines = impLinesFromText(payload);
+    const all = lines.map(l => l.t).join("\n");
+    const exact = impFloatle(all);
+    impDone(exact || impParse(lines, fname), fname);
+  } catch(e){
+    imp.step = "pick"; renderImport();
+    toast(kind === "text" ? "Floatle couldn't read that text." : "Floatle couldn't open that file. Check your internet connection, or copy the plan's text and paste it instead.");
+  }
+}
+function impFile(f){
+  if (!f) return;
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (ext === "doc"){ toast("Older .doc files can't be read. In Word choose File > Save As > .docx, or paste the text."); return; }
+  if (ext !== "docx" && ext !== "pdf"){ toast("Choose a Word (.docx) or PDF file, or paste the plan's text."); return; }
+  if (f.size > 15 * MB){ toast("That file is over 15 MB. Paste the plan's text instead."); return; }
+  f.arrayBuffer().then(buf => impRead(ext, buf, f.name), () => toast("Floatle couldn't open that file."));
+}
+function impMake(){
+  const r = imp.res, keep = id => imp.keep[id] !== false;
+  const name = ($("impName").value || "").trim() || "Imported lesson";
+  const notes = [];
+  // three columns, each note stacked under the one before it
+  const col = [{ x:2, w:31, y:4 }, { x:35, w:30, y:4 }, { x:67, w:31, y:4 }];
+  const place = (n, c, h) => { const k = col[c]; n.x = k.x; n.w = k.w; n.y = k.y; n.h = h; k.y += h + 2; notes.push(n); return n; };
+  if (r.objective && keep("objective")){ const n = makeNote("objective"); n.text = r.objective; place(n, 0, Math.min(40, 14 + Math.ceil(r.objective.length / 32) * 5)); }
+  if (r.donow && keep("donow")){ const n = makeNote("donow"); n.text = r.donow; place(n, 0, Math.min(36, 14 + Math.ceil(r.donow.length / 32) * 5)); }
+  if (r.homework && keep("homework")){ const n = makeNote("homework"); n.text = r.homework; place(n, 0, Math.min(32, 14 + Math.ceil(r.homework.length / 32) * 5)); }
+  const steps = r.steps.slice(0, 20);
+  if (steps.length && keep("agenda")){
+    const a = makeNote("agenda"); a.items = steps.map(s => ({ id:uid(), t:s.name, done:false, ...(s.sub ? { sub:s.sub.slice(0, 600) } : {}) }));
+    place(a, 1, Math.min(60, 14 + steps.length * 6));
+    if (steps.some(s => s.min) && keep("timed")){
+      const t = makeNote("timed"); t.tasks = steps.map(s => ({ id:uid(), t:s.name, min:s.min || 5, actual:null, ...(s.sub ? { sub:s.sub.slice(0, 600) } : {}) }));
+      place(t, 2, Math.min(70, 26 + steps.length * 6));
+    }
+  }
+  if ((r.mats.length || r.matsOther.length) && keep("materials")){
+    if (r.mats.length){ const m = makeNote("materials"); m.mats = r.mats.slice(0, 12).map(k => ({ k, l:MAT_NAME[k] })); place(m, 1, 30); }
+    if (r.matsOther.length){ const l = makeNote("list"); l.title = "Also needed"; l.items = r.matsOther.slice(0, 12).map(x => ({ id:uid(), t:x, done:false })); place(l, 1, Math.min(40, 12 + r.matsOther.length * 5)); }
+  }
+  if (r.vocab.length && keep("vocab")){
+    const f = makeNote("flashcards"); f.title = "Vocabulary"; f.cards = r.vocab.slice(0, 60).map(v => ({ ...newCard(), f:v[0].slice(0, 80), b:v[1].slice(0, 300) }));
+    f.fx = { i:0, flip:false, mode:"study" }; place(f, steps.some(s => s.min) && keep("timed") ? 2 : 2, 40);
+  }
+  if (!notes.length){ toast("Check at least one part to make the board."); return; }
+  const b = { id:uid(), name, bg:board().bg || "pond", notes };
+  if ((r.notes && keep("notes")) || r.period) b.plan = { ...(r.notes && keep("notes") ? { notes:r.notes.slice(0, 2000) } : {}), ...(r.period ? { period:r.period } : {}) };
+  state.boards.push(b); state.active = b.id;
+  closeImport(); render(); save();
+  track("plan_import_made", { notes:notes.length, steps:steps.length, exact:!!r.exact });
+  toast(`“${name}” is ready. Look it over and add anything else you like.`);
+}
+$("impWrap").addEventListener("click", e => {
+  if (e.target === $("impWrap")){ closeImport(); return; }
+  const b = e.target.closest("[data-imp]"); if (!b) { const kp = e.target.closest("[data-keep]"); if (kp) imp.keep[kp.dataset.keep] = kp.checked; return; }
+  const a = b.dataset.imp;
+  if (a === "close") closeImport();
+  else if (a === "read"){ const t = $("impText").value; if (!t.trim()){ toast("Paste your plan first, or choose a file."); return; } impRead("text", t, ""); }
+  else if (a === "back"){ imp = { step:"pick" }; renderImport(); }
+  else if (a === "make") impMake();
+});
+$("impWrap").addEventListener("change", e => {
+  if (e.target.id === "impFile") impFile(e.target.files[0]);
+  if (e.target.dataset && e.target.dataset.keep) imp.keep[e.target.dataset.keep] = e.target.checked;
+  if (e.target.id === "impName" && imp) imp.name = e.target.value;
+});
+$("impWrap").addEventListener("keydown", e => {
+  if (e.key === "Escape"){ e.preventDefault(); closeImport(); }
+  if (e.target.id === "impDrop" && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); $("impFile").click(); }
+});
+["dragover", "dragenter"].forEach(t => $("impWrap").addEventListener(t, e => { const d = e.target.closest && e.target.closest("#impDrop"); if (d){ e.preventDefault(); d.classList.add("over"); } }));
+$("impWrap").addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("#impDrop"); if (d) d.classList.remove("over"); });
+$("impWrap").addEventListener("drop", e => { const d = e.target.closest && e.target.closest("#impDrop"); if (!d) return; e.preventDefault(); d.classList.remove("over"); impFile(e.dataTransfer.files[0]); });
+
 const PLAN_PAGE_H = 10 * 96;   // Letter with half-inch margins: 10 inches of room, at 96 px per inch
 // does the one-page plan fit on one sheet? measured off-screen at the printed width
 function planFit(b, o){
