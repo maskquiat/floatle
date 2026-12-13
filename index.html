@@ -1073,6 +1073,33 @@ body.present .bd-chip,body.viewing .bd-chip{display:none}
 .tb td.box.on .tb-box svg{opacity:1}
 .tb .tb-box:focus-visible{outline:2px solid #1D1A14;outline-offset:2px}
 .tb tr.hr td.box{background:rgba(0,0,0,.09)}
+.tb td.cf .tb-cell,.tb td.cf{color:inherit}
+.tb td.bold .tb-cell{font-weight:700}
+.tb .tb-sel{font:inherit;width:100%;border:0;border-radius:999px;padding:.12em .5em;margin:.12em 0;font-weight:700;cursor:pointer;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:#ECEFF2;color:#3D4852}
+.tb .tb-sel:disabled{cursor:default;opacity:1}
+.tb .tb-sel:focus-visible{outline:2px solid #1D1A14;outline-offset:1px}
+.tb .tb-sel.s-green{background:#C8EFC9;color:#1E5E30}.tb .tb-sel.s-yellow{background:#FFEBA6;color:#6B4E00}
+.tb .tb-sel.s-red{background:#FFC9C4;color:#8E1F17}.tb .tb-sel.s-blue{background:#CFE3FF;color:#1F4F99}.tb .tb-sel.s-gray{background:#E4E7EA;color:#4A5560}
+.tb td.st{vertical-align:middle;padding:0 .2em}
+.tbf{position:fixed;z-index:9000;width:min(27rem,calc(100vw - 1.5rem));max-height:min(36rem,calc(100vh - 1.5rem));overflow:auto;background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:.8rem .95rem;font-size:.9rem}
+.tbf[hidden]{display:none}
+.tbf h4{margin:.75rem 0 .35rem;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tbf h4:first-of-type{margin-top:.2rem}
+.tbf-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.tbf-top b{font-size:1rem}
+.tbf-row{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.3rem 0}
+.tbf-seg{display:inline-flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+.tbf-seg button{border:0;background:transparent;padding:.3rem .6rem;font:inherit;color:var(--ink);cursor:pointer}
+.tbf-seg button[aria-pressed="true"]{background:var(--ink);color:var(--chrome)}
+.tbf-sw{width:1.55rem;height:1.55rem;border-radius:.35rem;border:1px solid rgba(0,0,0,.25);cursor:pointer;padding:0;display:grid;place-items:center;font-size:.75rem;font-weight:700}
+.tbf-sw[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.tbf select,.tbf input[type=text]{font:inherit;padding:.3rem .4rem;border:1px solid var(--line);border-radius:.4rem;background:var(--chrome-2);color:var(--ink);min-width:0}
+.tbf .rule{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;padding:.3rem .4rem;border:1px solid var(--line);border-radius:.5rem;margin:.3rem 0;font-size:.85rem}
+.tbf .rule input[type=text]{width:4.2rem}
+.tbf .rule select{padding:.25rem .3rem}
+.tbf .rule .linklike{margin-left:auto}
+.tbf .hint{font-size:.78rem;color:var(--muted);margin:.2rem 0 0;line-height:1.35}
+.tbf .btn{padding:.3rem .7rem;font-size:.85rem}
 .tb-prog{display:flex;align-items:center;gap:.3em;font-size:.72em;font-weight:700;opacity:.75;padding:.25em .1em 0}
 .tb-prog svg{width:.9em;height:.9em}
 .tb-prog.all{color:#2E7D4F;opacity:1}
@@ -6788,12 +6815,12 @@ Object.assign(ICON, {
   table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9.5 9.5V20"/></svg>'
 });
 const TBL_MAXR = 40, TBL_MAXC = 12;
-const TBL_ACTS = new Set(["tbrow", "tbcol", "tbdelrow", "tbdelcol", "tbhr", "tbcsv", "tbboxcol", "tbuncheck", "tbfit"]);
+const TBL_ACTS = new Set(["tbrow", "tbcol", "tbdelrow", "tbdelcol", "tbhr", "tbcsv", "tbboxcol", "tbuncheck", "tbfit", "tbfmt"]);
 const TBL_ERR = {
   "#REF!":"This formula points to a cell that isn't in the table.",
   "#DIV/0!":"This divides by zero (or averages cells that are empty).",
   "#LOOP!":"This formula uses its own answer. Point it at other cells.",
-  "#NAME?":"Unknown function. Try SUM, AVERAGE, MIN, MAX, COUNT, MEDIAN, ROUND or CHECKED.",
+  "#NAME?":"Unknown function. Try SUM, AVERAGE, MIN, MAX, COUNT, MEDIAN, ROUND, IF, COUNTIF or CHECKED.",
   "#VALUE!":"A cell this formula uses has words in it, not a number.",
   "#ERROR!":"Check this formula, for example =SUM(B2:B6) or =B2*C2."
 };
@@ -6820,7 +6847,84 @@ function tblOf(n){
   const fit = (a, len) => { if (!Array.isArray(a)) return undefined; a = a.slice(0, len).map(x => +x > 0 ? +(+x).toFixed(2) : null); while (a.length < len) a.push(null); return a.some(x => x) ? a : undefined; };
   T.w = fit(T.w, w); T.h = fit(T.h, T.c.length);
   if (!T.w) delete T.w; if (!T.h) delete T.h;
+  // T.s = cell looks [[{ b:bold, bg:fill, fg:text color } or null]]; T.k = column settings
+  // [{ f:number format, st:[status choices], cf:[color rules] } or null]. Only kept when something is set.
+  const look = x => x && typeof x === "object" && (x.b || x.bg || x.fg) ? { ...(x.b ? { b:1 } : {}), ...(x.bg ? { bg:String(x.bg) } : {}), ...(x.fg ? { fg:String(x.fg) } : {}) } : null;
+  if (Array.isArray(T.s)){
+    T.s = T.c.map((_, r) => { const a = Array.isArray(T.s[r]) ? T.s[r] : []; return Array.from({ length:w }, (_, c) => look(a[c])); });
+    if (!T.s.some(row => row.some(Boolean))) delete T.s;
+  } else delete T.s;
+  if (Array.isArray(T.k)){
+    T.k = Array.from({ length:w }, (_, c) => {
+      const k = T.k[c]; if (!k || typeof k !== "object") return null;
+      const o = {};
+      if (TBL_FMT[k.f]) o.f = k.f;
+      if (Array.isArray(k.st) && k.st.length) o.st = k.st.map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 8);
+      if (Array.isArray(k.cf) && k.cf.length) o.cf = k.cf.filter(x => x && TBL_OPS[x.op] && TBL_FILL[x.col]).slice(0, 6).map(x => ({ op:x.op, v:String(x.v ?? "").slice(0, 40), col:x.col }));
+      if (o.st && !o.st.length) delete o.st;
+      if (o.cf && !o.cf.length) delete o.cf;
+      return Object.keys(o).length ? o : null;
+    });
+    if (!T.k.some(Boolean)) delete T.k;
+  } else delete T.k;
   return T;
+}
+// colors teachers can pick: soft fills that keep dark text readable on a projector, and darker text colors
+const TBL_FILL = { yellow:"#FFF1A8", green:"#C8EFC9", blue:"#CFE3FF", pink:"#FFD3E2", orange:"#FFDDB8", purple:"#E3D7FF", red:"#FFC9C4", gray:"#E2E4E7" };
+const TBL_INK = { red:"#B3261E", green:"#1E7A3C", blue:"#1F5FBF", purple:"#6A3FB5", orange:"#A64B00", gray:"#5B6874" };
+const TBL_FMT = { pct:"Percent (85%)", usd:"Dollars ($12.50)", int:"Whole number (1,200)", d1:"1 decimal (8.5)", d2:"2 decimals (8.50)" };
+const TBL_OPS = { lt:"is less than", lte:"is at most", gt:"is more than", gte:"is at least", eq:"is", ne:"is not", has:"contains", blank:"is empty", full:"is not empty", on:"is checked", off:"is not checked" };
+const TBL_NOVAL = new Set(["blank", "full", "on", "off"]);
+const TBL_STATUS = ["Not started", "In progress", "Done", "Missing"];
+// a status word's color: red for missing or late, gray for not started, yellow for in progress, green for done
+function tblStColor(t){
+  t = String(t || "").toLowerCase().trim(); if (!t) return "";
+  if (/missing|late|incomplete|not done|absent|overdue|needs help|redo/.test(t)) return "red";
+  if (/not started|to do|todo|not yet|waiting/.test(t)) return "gray";
+  if (/progress|working|started|partial|almost|draft|revis/.test(t)) return "yellow";
+  if (/done|complete|finished|turned in|submitted|yes|mastered|got it/.test(t)) return "green";
+  return "blue";
+}
+function tblFmtNum(v, f){
+  const g = (x, d) => x.toLocaleString("en-US", { minimumFractionDigits:d, maximumFractionDigits:d });
+  if (f === "pct") return tblFmt(v) + "%";
+  if (f === "usd") return (v < 0 ? "-$" : "$") + g(Math.abs(v), 2);
+  if (f === "int") return g(Math.round(v), 0);
+  if (f === "d1") return g(v, 1);
+  if (f === "d2") return g(v, 2);
+  return tblFmt(v);
+}
+// does a color rule match this cell? v = the cell as worked out by tblCompute
+function tblRuleHit(rule, v){
+  const val = v.val, txt = String(v.box ? "" : v.d ?? "").trim(), want = String(rule.v ?? "").trim();
+  const wn = tblNum(want), isN = typeof val === "number" && !v.box;
+  switch (rule.op){
+    case "blank": return !v.box && !txt;
+    case "full": return v.box ? true : !!txt;
+    case "on": return !!(v.box && v.on);
+    case "off": return !!(v.box && !v.on);
+    case "has": return !!want && txt.toLowerCase().includes(want.toLowerCase());
+    case "eq": return isN && wn !== null ? val === wn : txt.toLowerCase() === want.toLowerCase();
+    case "ne": return isN && wn !== null ? val !== wn : txt.toLowerCase() !== want.toLowerCase();
+    default:
+      if (!isN || wn === null) return false;
+      return rule.op === "lt" ? val < wn : rule.op === "lte" ? val <= wn : rule.op === "gt" ? val > wn : val >= wn;
+  }
+}
+// a cell's look: its own bold and colors, then any color rule on its column (rules win, like in a spreadsheet)
+function tblLook(T, V, r, c){
+  const head = T.hr && r === 0, own = (T.s && T.s[r] && T.s[r][c]) || {}, k = (!head && T.k && T.k[c]) || {};
+  let bg = own.bg && TBL_FILL[own.bg] || "", fg = own.fg && TBL_INK[own.fg] || "";
+  const v = V[r] && V[r][c];
+  if (v && k.cf) for (const rule of k.cf){ if (tblRuleHit(rule, v)){ bg = TBL_FILL[rule.col]; break; } }
+  return { b:!!own.b, bg, fg, st:!head && k.st && v && !v.box && !v.fx && !String(T.c[r][c]).trim().startsWith("=") ? k.st : null };
+}
+const tblStyle = (T, look, c) => (T.w && T.w[c] ? `width:${T.w[c]}em;` : "") + (look.bg ? `background:${look.bg};` : "") + (look.fg ? `color:${look.fg};` : "");
+// keep cell looks and column settings lined up when rows or columns are added, removed or sorted
+function tblSplice(T, axis, at, del, ins){
+  if (axis === "r"){ if (T.s) T.s.splice(at, del, ...Array.from({ length:ins }, () => Array(T.c[0].length).fill(null))); return; }
+  if (T.s) T.s.forEach(row => row.splice(at, del, ...Array(ins).fill(null)));
+  if (T.k) T.k.splice(at, del, ...Array.from({ length:ins }, () => T.k[at - 1] ? JSON.parse(JSON.stringify(T.k[at - 1])) : null));
 }
 const tblHasData = n => !!(n.tbl && Array.isArray(n.tbl.c) && n.tbl.c.some(r => (r || []).some(x => String(x ?? "").trim())));
 // "12", "-3.5", "$1,200", "85%" are numbers; anything else is words. A typed score of 85% counts as 85,
@@ -6853,10 +6957,15 @@ function tblCompute(T){
   const toNum = v => typeof v === "number" ? v : !String(v).trim() ? 0 : (() => { throw "#VALUE!"; })();
   function formula(src){
     if (/#REF!/i.test(src)) throw "#REF!";
-    const s = src.replace(/\$/g, ""), toks = [];
+    const s = src, toks = [];
     for (let p = 0; p < s.length;){
       const rest = s.slice(p); let m;
-      if (/^\s/.test(rest)){ p++; continue; }
+      if (/^[\s$]/.test(rest)){ p++; continue; }
+      if (rest[0] === '"' || rest[0] === "“" || rest[0] === "”"){   // "words" in a formula, for IF and COUNTIF
+        const end = rest.slice(1).search(/["“”]/); if (end < 0) throw "#ERROR!";
+        toks.push({ t:"s", v:rest.slice(1, end + 1) }); p += end + 2; continue;
+      }
+      if ((m = /^(<=|>=|<>|!=|=|<|>)/.exec(rest))){ toks.push({ t:"op", v:m[1] === "!=" ? "<>" : m[1] }); p += m[0].length; continue; }
       if ((m = /^(\d+\.?\d*|\.\d+)/.exec(rest))){ toks.push({ t:"n", v:parseFloat(m[1]) }); p += m[0].length; continue; }
       if ((m = /^([A-Za-z]+)(\d+)?/.exec(rest))){
         p += m[0].length;
@@ -6870,15 +6979,25 @@ function tblCompute(T){
     let i = 0;
     const peek = v => toks[i] && toks[i].t === "op" && toks[i].v === v;
     const need = v => { if (!peek(v)) throw "#ERROR!"; i++; };
-    function expr(){ let v = term(); while (peek("+") || peek("-")){ const o = toks[i++].v, b = term(); v = o === "+" ? v + b : v - b; } return v; }
-    function term(){ let v = power(); while (peek("*") || peek("/")){ const o = toks[i++].v, b = power(); if (o === "/"){ if (b === 0) throw "#DIV/0!"; v /= b; } else v *= b; } return v; }
-    function power(){ const v = unary(); if (peek("^")){ i++; return Math.pow(v, power()); } return v; }
-    function unary(){ if (peek("-")){ i++; return -unary(); } if (peek("+")){ i++; return unary(); } return pct(prim()); }
-    function pct(v){ while (peek("%")){ i++; v /= 100; } return v; }
+    // comparisons (=, <>, <, >, <=, >=) give 1 for true and 0 for false; words compare without caring about capitals
+    const cmpOps = ["=", "<>", "<", ">", "<=", ">="];
+    function cmpVals(a, o, b){
+      let x = a, y = b;
+      if (typeof x !== "number" || typeof y !== "number"){ const nx = tblNum(x), ny = tblNum(y); if (nx !== null && ny !== null){ x = nx; y = ny; } else { x = String(x).toLowerCase(); y = String(y).toLowerCase(); } }
+      return (o === "=" ? x === y : o === "<>" ? x !== y : o === "<" ? x < y : o === ">" ? x > y : o === "<=" ? x <= y : x >= y) ? 1 : 0;
+    }
+    function expr(){ let v = sum(); while (cmpOps.some(peek)){ const o = toks[i++].v, b = sum(); v = cmpVals(v, o, b); } return v; }
+    function sum(){ let v = term(); while (peek("+") || peek("-")){ const o = toks[i++].v, b = term(); v = o === "+" ? toNum(v) + toNum(b) : toNum(v) - toNum(b); } return v; }
+    function term(){ let v = power(); while (peek("*") || peek("/")){ const o = toks[i++].v, b = toNum(power()); v = toNum(v); if (o === "/"){ if (b === 0) throw "#DIV/0!"; v /= b; } else v *= b; } return v; }
+    function power(){ const v = unary(); if (peek("^")){ i++; return Math.pow(toNum(v), toNum(power())); } return v; }
+    function unary(){ if (peek("-")){ i++; return -toNum(unary()); } if (peek("+")){ i++; return toNum(unary()); } return pct(prim()); }
+    function pct(v){ while (peek("%")){ i++; v = toNum(v) / 100; } return v; }
     function prim(){
       const t = toks[i++]; if (!t) throw "#ERROR!";
       if (t.t === "n") return t.v;
-      if (t.t === "ref"){ if (peek(":")) throw "#ERROR!"; return toNum(cell(t.r, t.c)); }
+      if (t.t === "s") return t.v;
+      if (t.t === "ref"){ if (peek(":")) throw "#ERROR!"; const v = cell(t.r, t.c); return typeof v === "number" ? v : String(v); }
+      if (t.t === "fn" && (t.name === "TRUE" || t.name === "FALSE") && !peek("(")) return t.name === "TRUE" ? 1 : 0;
       if (t.t === "fn"){
         if (!peek("(")) throw "#NAME?";
         i++;
@@ -6895,18 +7014,48 @@ function tblCompute(T){
       const a = toks[i], b = toks[i + 1], c = toks[i + 2];
       if (a && a.t === "ref" && b && b.t === "op" && b.v === ":" && c && c.t === "ref"){
         i += 3;
-        const out = []; out.ck = 0; out.un = 0;
+        const out = []; out.ck = 0; out.un = 0; out.vals = [];
         for (let r = Math.min(a.r, c.r); r <= Math.max(a.r, c.r); r++)
           for (let k = Math.min(a.c, c.c); k <= Math.max(a.c, c.c); k++){
             const v = cell(r, k); if (typeof v === "number") out.push(v);
             const b = r < R && k < C ? tblBox(T.c[r][k]) : null; if (b !== null){ if (b) out.ck++; else out.un++; }
+            out.vals.push(b !== null ? (b ? "checked" : "unchecked") : v);
           }
+        out.range = true;
         return out;
       }
-      return [expr()];
+      const v = expr(), out = typeof v === "number" ? [v] : [];
+      out.vals = [v];
+      return out;
     }
+    // COUNTIF-style test: ">70", "<=5", "<>Done", "Done", 85, or "checked"
+    function crit(c){
+      const m = /^\s*(<=|>=|<>|!=|=|<|>)?\s*(.*)$/.exec(String(c));
+      const op = m[1] ? (m[1] === "!=" ? "<>" : m[1]) : "=", want = m[2];
+      return v => {
+        if (v === "" && want !== "") return op === "<>";
+        if (typeof v === "string" && /^(checked|unchecked)$/.test(v) && !/^(checked|unchecked)$/i.test(want)) v = v === "checked" ? 1 : 0;
+        return !!cmpVals(v, op, want);
+      };
+    }
+    const truthy = v => typeof v === "number" ? v !== 0 : !!String(v).trim() && !/^(false|no)$/i.test(String(v).trim());
     function fn(name, args){
       const all = args.flat();
+      const one = k => { const a = args[k]; if (!a) throw "#ERROR!"; return a.vals.length === 1 && !a.range ? a.vals[0] : (() => { throw "#VALUE!"; })(); };
+      if (name === "IF"){ if (args.length < 2) throw "#ERROR!"; return truthy(one(0)) ? one(1) : args.length > 2 ? one(2) : ""; }
+      if (name === "AND") return args.every(a => a.vals.every(truthy)) ? 1 : 0;
+      if (name === "OR") return args.some(a => a.vals.some(truthy)) ? 1 : 0;
+      if (name === "NOT") return truthy(one(0)) ? 0 : 1;
+      if (name === "COUNTIF"){ if (args.length !== 2) throw "#ERROR!"; const ok = crit(one(1)); return args[0].vals.filter(ok).length; }
+      if (name === "COUNTA") return args.reduce((x, a) => x + a.vals.filter(v => String(v).trim() !== "").length, 0);
+      if (name === "COUNTBLANK") return args.reduce((x, a) => x + a.vals.filter(v => String(v).trim() === "").length, 0);
+      if (name === "SUMIF" || name === "AVERAGEIF"){
+        if (args.length < 2) throw "#ERROR!";
+        const ok = crit(one(1)), src = args[0].vals, add = (args[2] || args[0]).vals, pick = [];
+        src.forEach((v, j) => { if (ok(v) && typeof add[j] === "number") pick.push(add[j]); });
+        if (name === "SUMIF") return pick.reduce((x, y) => x + y, 0);
+        if (!pick.length) throw "#DIV/0!"; return pick.reduce((x, y) => x + y, 0) / pick.length;
+      }
       if (name === "SUM") return all.reduce((x, y) => x + y, 0);
       if (name === "AVERAGE" || name === "AVG" || name === "MEAN"){ if (!all.length) throw "#DIV/0!"; return all.reduce((x, y) => x + y, 0) / all.length; }
       if (name === "MIN") return all.length ? Math.min(...all) : 0;
@@ -6925,13 +7074,15 @@ function tblCompute(T){
   }
   return T.c.map((row, r) => row.map((raw, c) => {
     const b = tblBox(raw);
-    if (b !== null) return { d:b ? "✓" : "", box:true, on:b };
+    if (b !== null) return { d:b ? "✓" : "", box:true, on:b, val:b ? 1 : 0 };
     const fx = raw.trim().startsWith("=") && raw.trim().length > 1;
+    const f = !(T.hr && r === 0) && T.k && T.k[c] && T.k[c].f;   // the column's number format (not on the header)
     try {
       const v = cell(r, c);
-      if (!fx) return { d:raw, num:typeof v === "number" };
-      const d = typeof v === "number" ? tblFmt(v) : String(v);
-      return d.startsWith("#") ? { d, fx, err:d } : { d, num:typeof v === "number", fx };
+      if (!fx) return { d:typeof v === "number" && f ? tblFmtNum(v, f) : raw, num:typeof v === "number", val:v };
+      if (typeof v === "number" && !isFinite(v)) return { d:"#DIV/0!", fx, err:"#DIV/0!" };
+      const d = typeof v === "number" ? (f ? tblFmtNum(v, f) : tblFmt(v)) : String(v);
+      return typeof v !== "number" && d.startsWith("#") ? { d, fx, err:d } : { d, num:typeof v === "number", fx, val:v };
     } catch(e){ return { d:e, fx, err:e }; }
   }));
 }
@@ -6948,10 +7099,16 @@ function tableBodyHTML(n, forPip){
   const hc = ed ? '<span class="tb-rc" aria-hidden="true" title="Drag to size this column. Double-click to fit it to its words."></span>' : "";
   const hr = ed ? '<span class="tb-rr" aria-hidden="true" title="Drag to size this row. Double-click to make it automatic again."></span>' : "";
   const cw = c => T.w && T.w[c] ? ` style="width:${T.w[c]}em"` : "";
+  const canPick = !forPip && !frozen;   // status choices can be changed anywhere a checkbox can be ticked
   const cellHTML = (v, r, c) => {
-    if (v.box) return `<td data-r="${r}" data-c="${c}" class="box${v.on ? " on" : ""}"${cw(c)}>${hc}${hr}<button class="tb-box" data-act="tbbox" role="checkbox" aria-checked="${v.on}" aria-label="Cell ${tblCol(c)}${r + 1}: ${v.on ? "done" : "not done"}"${ed ? ' title="Click or press Space to tick. Delete or Backspace turns it back into a plain cell."' : ""}>${ICON.check}</button></td>`;
-    const cls = [v.num ? "num" : "", v.fx ? "fx" : "", v.err ? "err" : ""].filter(Boolean).join(" ");
-    return `<td data-r="${r}" data-c="${c}"${cls ? ` class="${cls}"` : ""}${cw(c)}${v.err ? ` title="${esc(TBL_ERR[v.err] || "")}"` : ""}><div class="tb-cell"${ce}${ed ? ` aria-label="Cell ${tblCol(c)}${r + 1}"` : ""}>${esc(v.d)}</div>${hc}${hr}</td>`;
+    const lk = tblLook(T, V, r, c), st = tblStyle(T, lk, c), sa = st ? ` style="${st}"` : "", bc = lk.b ? " bold" : "";
+    if (lk.st){
+      const cur = T.c[r][c].trim(), opts = lk.st.includes(cur) || !cur ? lk.st : [...lk.st, cur];
+      return `<td data-r="${r}" data-c="${c}" class="st${bc}"${sa}>${hc}${hr}<select class="tb-sel${cur ? " s-" + tblStColor(cur) : ""}" data-tbsel="1" aria-label="Cell ${tblCol(c)}${r + 1}"${canPick ? "" : " disabled"}><option value="">—</option>${opts.map(o => `<option${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></td>`;
+    }
+    if (v.box) return `<td data-r="${r}" data-c="${c}" class="box${v.on ? " on" : ""}${bc}"${sa}>${hc}${hr}<button class="tb-box" data-act="tbbox" role="checkbox" aria-checked="${v.on}" aria-label="Cell ${tblCol(c)}${r + 1}: ${v.on ? "done" : "not done"}"${ed ? ' title="Click or press Space to tick. Delete or Backspace turns it back into a plain cell."' : ""}>${ICON.check}</button></td>`;
+    const cls = [v.num ? "num" : "", v.fx ? "fx" : "", v.err ? "err" : "", lk.b ? "bold" : ""].filter(Boolean).join(" ");
+    return `<td data-r="${r}" data-c="${c}"${cls ? ` class="${cls}"` : ""}${sa}${v.err ? ` title="${esc(TBL_ERR[v.err] || "")}"` : ""}><div class="tb-cell"${ce}${ed ? ` aria-label="Cell ${tblCol(c)}${r + 1}"` : ""}>${esc(v.d)}</div>${hc}${hr}</td>`;
   };
   const guide = ed ? `<tr class="tb-gr"><th class="tb-g"></th>${T.c[0].map((_, c) => `<th class="tb-g" data-c="${c}">${tblCol(c)}${hc}</th>`).join("")}</tr>` : "";
   const rows = V.map((row, r) => `<tr data-r="${r}"${T.hr && r === 0 ? ' class="hr"' : ""}${T.h && T.h[r] ? ` style="height:${T.h[r]}em"` : ""}>${ed ? `<th class="tb-g" data-r="${r}">${r + 1}${hr}</th>` : ""}${row.map((v, c) => cellHTML(v, r, c)).join("")}</tr>`).join("");
@@ -6962,10 +7119,11 @@ function tableBodyHTML(n, forPip){
       <button class="doc-btn alt" data-act="tbdelcol" title="Remove the column of the cell you're in">${ICON.x}Column</button>
       <label><input type="checkbox" data-act="tbhr" ${T.hr ? "checked" : ""}> Header row</label>
       <button class="doc-btn alt" data-act="tbboxcol" title="Turn the column you're in into checkboxes, or back into plain cells">${ICON.check}Checkboxes</button>
+      <button class="doc-btn alt" data-act="tbfmt" title="Bold, colors, number format, status choices, color rules and sorting for the cell or column you're in">Format and sort</button>
       ${cnt.on ? `<button class="doc-btn alt" data-act="tbuncheck" title="Untick every box, ready to use again">Uncheck all</button>` : ""}
       ${sized ? `<button class="doc-btn alt" data-act="tbfit" title="Make every column and row automatic again">Reset sizes</button>` : ""}
       <button class="doc-btn alt" data-act="tbcsv" title="Download as a CSV file for Excel or Google Sheets">${ICON.download}CSV</button>
-      <span class="tb-tip">Tab and Enter move between cells. Paste from Excel or Google Sheets to fill it in. Start a cell with = to do math: =SUM(B2:B6), =AVERAGE(C2:C6), =B2*C2. Type [ ] in a cell for a checkbox, and =CHECKED(B2:B9) counts the ticked ones. Drag the edge of a column or row to size it, like in Excel; double-click the edge to fit.</span>
+      <span class="tb-tip">Tab and Enter move between cells. Paste from Excel or Google Sheets to fill it in. Start a cell with = to do math: =SUM(B2:B6), =AVERAGE(C2:C6), =B2*C2. Type [ ] in a cell for a checkbox, and =CHECKED(B2:B9) counts the ticked ones. =IF(B2>=65,"Pass","Retake") and =COUNTIF(D2:D9,"Done") work too. Format and sort adds colors, % and $, status choices and sorting. Drag the edge of a column or row to size it, like in Excel; double-click the edge to fit.</span>
     </div>`;
   const prog = cnt.all ? `<div class="tb-prog${cnt.on === cnt.all ? " all" : ""}" aria-live="polite">${ICON.check}${cnt.on} of ${cnt.all} done</div>` : "";
   return `<div class="tb-wrap"><table class="tb${C > 6 ? " wide" : ""}${T.w ? " sized" : ""}">${guide}${rows}</table></div>${prog}${bar}`;
@@ -6974,16 +7132,20 @@ function tableBodyHTML(n, forPip){
 function tblPlainHTML(n, L){
   if (!tblHasData(n)) return "";
   const T = tblOf(n), V = tblCompute(T);
-  const tr = (row, tag) => `<tr>${row.map(v => `<${tag}${v.num ? ' style="text-align:right"' : v.box ? ' style="text-align:center"' : ""}>${v.box ? (v.on ? "☑" : "☐") : L(v.d)}</${tag}>`).join("")}</tr>`;
-  return `<table>${T.hr ? `<thead>${tr(V[0], "th")}</thead>` : ""}<tbody>${V.slice(T.hr ? 1 : 0).map(r => tr(r, "td")).join("")}</tbody></table>`;
+  const tr = (row, tag, r) => `<tr>${row.map((v, c) => {
+    const lk = tblLook(T, V, r, c), st = (v.num ? "text-align:right;" : v.box ? "text-align:center;" : "") + (lk.b ? "font-weight:700;" : "") + (lk.bg ? `background:${lk.bg};` : "") + (lk.fg ? `color:${lk.fg};` : "");
+    return `<${tag}${st ? ` style="${st}"` : ""}>${v.box ? (v.on ? "☑" : "☐") : L(v.d)}</${tag}>`;
+  }).join("")}</tr>`;
+  return `<table>${T.hr ? `<thead>${tr(V[0], "th", 0)}</thead>` : ""}<tbody>${V.slice(T.hr ? 1 : 0).map((row, i) => tr(row, "td", i + (T.hr ? 1 : 0))).join("")}</tbody></table>`;
 }
 // shows fresh answers in every cell except the one being typed in
 function tblRefresh(n){
   const nn = boardEl.querySelector(`.note[data-id="${n.id}"]`); if (!nn) return;
-  const V = tblCompute(tblOf(n));
+  const T = tblOf(n), V = tblCompute(T);
   nn.querySelectorAll("td[data-r]").forEach(td => {
-    const v = V[+td.dataset.r] && V[+td.dataset.r][+td.dataset.c]; if (!v) return;
+    const r = +td.dataset.r, c = +td.dataset.c, v = V[r] && V[r][c]; if (!v) return;
     const el = td.querySelector(".tb-cell");
+    const lk = tblLook(T, V, r, c); td.style.cssText = tblStyle(T, lk, c); td.classList.toggle("bold", lk.b);
     td.classList.toggle("num", !!v.num); td.classList.toggle("fx", !!v.fx); td.classList.toggle("err", !!v.err);
     if (v.err) td.title = TBL_ERR[v.err] || ""; else td.removeAttribute("title");
     if (el && el !== document.activeElement && el.textContent !== v.d) el.textContent = v.d;
@@ -7023,6 +7185,7 @@ function tblAct(n, act, btn){
   let to = null;
   if (act === "tbhr"){ T.hr = !!btn.checked; save(); renderNote(n); return; }
   if (act === "tbcsv"){ tblCSV(n); return; }
+  if (act === "tbfmt"){ tblFmtOpen(n, r, c, btn); return; }
   if (act === "tbfit"){ delete T.w; delete T.h; save(); renderNote(n); return; }
   if (act === "tbuncheck"){ T.c.forEach(row => row.forEach((x, k) => { if (tblBox(x)) row[k] = "[ ]"; })); save(); renderNote(n); return; }
   if (act === "tbboxcol"){
@@ -7038,19 +7201,19 @@ function tblAct(n, act, btn){
   }
   if (act === "tbrow"){
     if (R >= TBL_MAXR){ toast("A table holds up to " + TBL_MAXR + " rows."); return; }
-    tblShift(T, "r", r + 1, 1); T.c.splice(r + 1, 0, tblNewRow(T, r)); if (T.h) T.h.splice(r + 1, 0, null); to = [r + 1, c];
+    tblShift(T, "r", r + 1, 1); T.c.splice(r + 1, 0, tblNewRow(T, r)); if (T.h) T.h.splice(r + 1, 0, null); tblSplice(T, "r", r + 1, 0, 1); to = [r + 1, c];
   }
   else if (act === "tbcol"){
     if (C >= TBL_MAXC){ toast("A table holds up to " + TBL_MAXC + " columns."); return; }
-    tblShift(T, "c", c + 1, 1); T.c.forEach(row => row.splice(c + 1, 0, "")); if (T.w) T.w.splice(c + 1, 0, T.w[c]); to = [r, c + 1];
+    tblShift(T, "c", c + 1, 1); T.c.forEach(row => row.splice(c + 1, 0, "")); if (T.w) T.w.splice(c + 1, 0, T.w[c]); tblSplice(T, "c", c + 1, 0, 1); to = [r, c + 1];
   }
   else if (act === "tbdelrow"){
     if (R <= 1){ toast("A table needs at least one row."); return; }
-    T.c.splice(r, 1); if (T.h) T.h.splice(r, 1); tblShift(T, "r", r, -1); to = [Math.min(r, R - 2), c];
+    T.c.splice(r, 1); if (T.h) T.h.splice(r, 1); tblSplice(T, "r", r, 1, 0); tblShift(T, "r", r, -1); to = [Math.min(r, R - 2), c];
   }
   else if (act === "tbdelcol"){
     if (C <= 1){ toast("A table needs at least one column."); return; }
-    T.c.forEach(row => row.splice(c, 1)); if (T.w) T.w.splice(c, 1); tblShift(T, "c", c, -1); to = [r, Math.min(c, C - 2)];
+    T.c.forEach(row => row.splice(c, 1)); if (T.w) T.w.splice(c, 1); tblSplice(T, "c", c, 1, 0); tblShift(T, "c", c, -1); to = [r, Math.min(c, C - 2)];
   }
   save(); renderNote(n);
   if (to){ tblLast = { id:n.id, r:to[0], c:to[1] }; tblFocusCell(n, to[0], to[1]); }
@@ -7219,6 +7382,141 @@ boardEl.addEventListener("dblclick", e => {
   T.w[c] = +Math.max(1.8, px * scale / em).toFixed(2);
   save(); renderNote(n);
 }, true);
+/* ---------- Format and sort: one panel for the cell, row or column you're in ----------
+   Bold and colors are saved per cell (T.s). Number format, status choices and color rules are saved per
+   column (T.k), so new rows pick them up. Sorting moves the rows under the header (rows of totals at the
+   bottom stay put) and keeps formulas pointing at the same data. */
+let tbf = null;   // { id, r, c, scope:"cell"|"row"|"col" }
+function tblFmtOpen(n, r, c, anchor){
+  tbf = { id:n.id, r, c, scope:(tbf && tbf.id === n.id && tbf.scope) || "cell" };
+  let el = $("tbFmt");
+  if (!el){ el = document.createElement("div"); el.id = "tbFmt"; el.className = "tbf"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Format and sort"); document.body.appendChild(el); }
+  tblFmtRender(); el.hidden = false;
+  const nr = (anchor && anchor.getBoundingClientRect()) || { left:20, bottom:80, top:80 }, w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(12, Math.min(innerWidth - w - 12, nr.left)) + "px";
+  el.style.top = (nr.bottom + 8 + h < innerHeight ? nr.bottom + 8 : Math.max(12, nr.top - h - 8)) + "px";
+  setTimeout(() => el.querySelector("button")?.focus(), 30);
+}
+function tblFmtClose(){ tbf = null; const el = $("tbFmt"); if (el) el.hidden = true; }
+function tblFmtNote(){ const n = tbf && findNote(tbf.id); if (!n || n.kind !== "table"){ tblFmtClose(); return null; } return n; }
+function tblFmtRender(){
+  const n = tblFmtNote(); if (!n) return;
+  const T = tblOf(n), R = T.c.length, C = T.c[0].length;
+  tbf.r = Math.min(tbf.r, R - 1); tbf.c = Math.min(tbf.c, C - 1);
+  const { r, c, scope } = tbf, k = (T.k && T.k[c]) || {}, own = (T.s && T.s[r] && T.s[r][c]) || {};
+  const col = tblCol(c), where = scope === "cell" ? "cell " + col + (r + 1) : scope === "row" ? "row " + (r + 1) : "column " + col;
+  const seg = (v, l) => `<button type="button" data-tf="scope" data-v="${v}" aria-pressed="${scope === v}">${l}</button>`;
+  const sw = (kind, key, hex, cur, label) => `<button type="button" class="tbf-sw" data-tf="${kind}" data-v="${key}" aria-pressed="${cur === key}" title="${label}" aria-label="${label}" style="${kind === "bg" ? `background:${hex || "#fff"}` : `background:#fff;color:${hex || "#1D1A14"}`}">${kind === "fg" ? "A" : key ? "" : "✕"}</button>`;
+  const fills = sw("bg", "", "", own.bg || "", "No fill") + Object.entries(TBL_FILL).map(([k2, h]) => sw("bg", k2, h, own.bg, k2 + " fill")).join("");
+  const inks = sw("fg", "", "", own.fg || "", "Black text") + Object.entries(TBL_INK).map(([k2, h]) => sw("fg", k2, h, own.fg, k2 + " text")).join("");
+  const rules = (k.cf || []).map((ru, i) => `<div class="rule" data-i="${i}">
+      <span>When ${col}</span>
+      <select data-tf="rop" data-i="${i}">${Object.entries(TBL_OPS).map(([o, l]) => `<option value="${o}"${o === ru.op ? " selected" : ""}>${l}</option>`).join("")}</select>
+      ${TBL_NOVAL.has(ru.op) ? "" : `<input type="text" data-tf="rv" data-i="${i}" value="${esc(ru.v)}" placeholder="65 or Done" aria-label="Value">`}
+      <select data-tf="rcol" data-i="${i}" aria-label="Color">${Object.keys(TBL_FILL).map(o => `<option value="${o}"${o === ru.col ? " selected" : ""}>${o}</option>`).join("")}</select>
+      <button type="button" class="linklike" data-tf="rdel" data-i="${i}">Remove</button></div>`).join("");
+  $("tbFmt").innerHTML = `<div class="tbf-top"><b>Format and sort</b><button type="button" class="btn" data-tf="close">Done</button></div>
+    <h4>Bold and colors</h4>
+    <div class="tbf-row"><span class="tbf-seg" role="group" aria-label="Apply to">${seg("cell", "This cell")}${seg("row", "This row")}${seg("col", "This column")}</span></div>
+    <div class="tbf-row"><button type="button" class="btn" data-tf="bold" aria-pressed="${!!own.b}"><b>B</b> Bold</button><button type="button" class="btn" data-tf="clear">Clear formatting</button></div>
+    <div class="tbf-row" aria-label="Fill">${fills}</div>
+    <div class="tbf-row" aria-label="Text color">${inks}</div>
+    <p class="hint">Applies to ${where}.</p>
+    <h4>Column ${col}</h4>
+    <div class="tbf-row"><label>Numbers <select data-tf="fmt"><option value="">Automatic</option>${Object.entries(TBL_FMT).map(([f, l]) => `<option value="${f}"${k.f === f ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
+    <div class="tbf-row"><label><input type="checkbox" data-tf="status" ${k.st ? "checked" : ""}> Status choices</label></div>
+    ${k.st ? `<div class="tbf-row"><input type="text" data-tf="stlist" value="${esc(k.st.join(", "))}" style="flex:1" aria-label="Status choices, separated by commas"></div>
+      <p class="hint">Separate with commas. Each cell becomes a dropdown you can change while presenting. Done is green, In progress yellow, Missing red.</p>` : ""}
+    <div class="tbf-row"><span>Sort rows by ${col}:</span><button type="button" class="btn" data-tf="sort" data-v="1">A → Z, 1 → 9</button><button type="button" class="btn" data-tf="sort" data-v="-1">Z → A, 9 → 1</button></div>
+    <h4>Color rules for column ${col}</h4>
+    ${rules || `<p class="hint">Color cells automatically, like green when a score is at least 65, red when it's empty, or yellow when it says In progress.</p>`}
+    <div class="tbf-row"><button type="button" class="btn" data-tf="radd">+ Add a rule</button></div>`;
+}
+// bold and colors for the cell, row or column the panel is set to
+function tblFmtCells(T, fn){
+  const R = T.c.length, C = T.c[0].length, { r, c, scope } = tbf;
+  if (!T.s) T.s = T.c.map(() => Array(C).fill(null));
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++){
+    if (scope === "cell" ? i === r && j === c : scope === "row" ? i === r : j === c){ const o = { ...(T.s[i][j] || {}) }; fn(o); T.s[i][j] = (o.b || o.bg || o.fg) ? o : null; }
+  }
+}
+function tblColSet(T, fn){
+  const C = T.c[0].length; if (!T.k) T.k = Array(C).fill(null);
+  const o = { ...(T.k[tbf.c] || {}) }; fn(o); T.k[tbf.c] = Object.keys(o).length ? o : null;
+}
+function tblSort(n, c, dir){
+  const T = tblOf(n), V = tblCompute(T), R = T.c.length;
+  let lo = T.hr ? 1 : 0, hi = R;
+  // rows of totals at the bottom (a formula over a range, like =SUM(B2:B9)) stay at the bottom
+  while (hi - 1 > lo && T.c[hi - 1].some(x => /^=.*[A-Za-z]+\d+\s*:/.test(x.trim()))) hi--;
+  if (hi - lo < 2){ toast("There's nothing to sort yet."); return; }
+  const st = T.k && T.k[c] && T.k[c].st;
+  const key = i => { const v = V[i][c], t = T.c[i][c].trim(); if (v.box) return { n:v.on ? 1 : 0 }; if (st && t) return { n:st.indexOf(t) < 0 ? 99 : st.indexOf(t) }; if (!t || v.err) return null; return typeof v.val === "number" ? { n:v.val } : { s:String(v.d) }; };
+  const idx = []; for (let i = lo; i < hi; i++) idx.push(i);
+  idx.sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (!x || !y) return !x && !y ? a - b : !x ? 1 : -1;            // empty cells always go last
+    if ("n" in x && "n" in y) return (x.n - y.n) * dir || a - b;
+    if ("n" in x) return -1; if ("n" in y) return 1;                // numbers before words
+    return x.s.localeCompare(y.s, undefined, { numeric:true, sensitivity:"base" }) * dir || a - b;
+  });
+  const map = {}; idx.forEach((old, j) => { map[old] = lo + j; });
+  const take = a => a && idx.map(i => a[i]);
+  const rows = take(T.c), sty = take(T.s), hts = take(T.h);
+  rows.forEach((row, j) => { T.c[lo + j] = row; if (sty) T.s[lo + j] = sty[j]; if (hts) T.h[lo + j] = hts[j]; });
+  // single cell references follow the data they pointed at; ranges (B2:B9) keep covering the same rows
+  T.c.forEach(row => row.forEach((raw, k) => {
+    if (!raw.trim().startsWith("=")) return;
+    row[k] = raw.replace(/(\$?[A-Za-z]{1,2}\$?\d+\s*:\s*\$?[A-Za-z]{1,2}\$?\d+)|(\$?)([A-Za-z]{1,2})(\$?)(\d+)(?![\w(])/g, (all, rng, d1, L, d2, num) => {
+      if (rng) return rng;
+      const i = +num - 1; return d1 + L + d2 + ((i in map) ? map[i] + 1 : num);
+    });
+  }));
+  save(); renderNote(n);
+  toast("Sorted by column " + tblCol(c) + (hi < R ? ". Totals at the bottom stayed put." : "."));
+}
+document.addEventListener("click", e => {
+  const el = $("tbFmt");
+  if (el && !el.hidden && !e.target.closest("#tbFmt") && !e.target.closest('[data-act="tbfmt"]')){ tblFmtClose(); return; }
+  const b = e.target.closest("#tbFmt [data-tf]"); if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
+  const n = tblFmtNote(); if (!n) return;
+  const T = tblOf(n), a = b.dataset.tf, v = b.dataset.v;
+  if (a === "close"){ tblFmtClose(); return; }
+  if (a === "scope"){ tbf.scope = v; tblFmtRender(); return; }
+  if (a === "sort"){ tblSort(n, tbf.c, +v); return; }
+  if (a === "bold"){ const on = !((T.s && T.s[tbf.r] && T.s[tbf.r][tbf.c]) || {}).b; tblFmtCells(T, o => { if (on) o.b = 1; else delete o.b; }); }
+  else if (a === "bg" || a === "fg") tblFmtCells(T, o => { if (v) o[a] = v; else delete o[a]; });
+  else if (a === "clear") tblFmtCells(T, o => { delete o.b; delete o.bg; delete o.fg; });
+  else if (a === "radd") tblColSet(T, o => { o.cf = [...(o.cf || []), { op:"lt", v:"65", col:"red" }]; });
+  else if (a === "rdel") tblColSet(T, o => { o.cf = (o.cf || []).filter((_, i) => i !== +b.dataset.i); if (!o.cf.length) delete o.cf; });
+  else return;
+  save(); renderNote(n); tblFmtRender();
+});
+document.addEventListener("change", e => {
+  const b = e.target.closest && e.target.closest("#tbFmt [data-tf]"); if (!b) return;
+  const n = tblFmtNote(); if (!n) return;
+  const T = tblOf(n), a = b.dataset.tf, i = +b.dataset.i;
+  if (a === "fmt") tblColSet(T, o => { if (b.value) o.f = b.value; else delete o.f; });
+  else if (a === "status") tblColSet(T, o => { if (b.checked){ o.st = TBL_STATUS.slice(); } else delete o.st; });
+  else if (a === "stlist") tblColSet(T, o => { const l = b.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 8); if (l.length) o.st = l; else delete o.st; });
+  else if (a === "rop" || a === "rcol" || a === "rv") tblColSet(T, o => { const ru = o.cf && o.cf[i]; if (!ru) return; if (a === "rop"){ ru.op = b.value; if (TBL_NOVAL.has(ru.op)) ru.v = ""; } else if (a === "rcol") ru.col = b.value; else ru.v = b.value.trim(); });
+  else return;
+  save(); renderNote(n); tblFmtRender();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && tbf){ tblFmtClose(); } });
+// a status dropdown in a cell: works in Present mode and a shared view too (a shared view's choices aren't saved)
+boardEl.addEventListener("change", e => {
+  const sel = e.target.closest && e.target.closest("select[data-tbsel]"); if (!sel || frozen) return;
+  const nn = sel.closest(".note"), n = nn && findNote(nn.dataset.id), td = sel.closest("td"); if (!n || !td) return;
+  const T = tblOf(n), r = +td.dataset.r, c = +td.dataset.c; if (!T.c[r]) return;
+  T.c[r][c] = sel.value; tblLast = { id:n.id, r, c };
+  save(); renderNote(n);
+  const again = boardEl.querySelector(`.note[data-id="${n.id}"] td[data-r="${r}"][data-c="${c}"] select`); if (again) again.focus();
+});
+boardEl.addEventListener("focusin", e => {
+  const t = e.target; if (!t.matches || !t.matches("select[data-tbsel]")) return;
+  const nn = t.closest(".note"), td = t.closest("td"); if (nn && td) tblLast = { id:nn.dataset.id, r:+td.dataset.r, c:+td.dataset.c };
+});
 boardEl.addEventListener("paste", e => {
   const t = e.target.closest ? e.target.closest(".tb-cell") : null; if (!t || !t.isContentEditable) return;
   const nn = t.closest(".note"), n = nn && findNote(nn.dataset.id); if (!n) return;
