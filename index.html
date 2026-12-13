@@ -8176,8 +8176,7 @@ function planDataHTML(b, steps, glance){
    phases like Mini-lesson or Guided practice) and builds notes from them: an Objective, Do Now and Homework,
    an Agenda (plus a Timed note when the plan gives minutes), Materials pictures, Flashcards for vocabulary,
    and the sub notes on the plan. Accommodations, IEP and 504 sections are left out on purpose.
-   The teacher checks what was found before the board is made. "Read it with AI" (optional) sends the
-   plan's text to the plan-to-board function, which asks Claude to sort it; it needs a key set in Supabase. */
+   The teacher checks what was found before the board is made. */
 const IMP_LIBS = {
   mammoth:"https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js",
   pdf:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
@@ -8234,7 +8233,6 @@ function renderImport(){
     ${r.left.length ? `<details class="imp-miss"><summary>${r.left.length} line${r.left.length > 1 ? "s" : ""} Floatle didn't place</summary><p>${esc(r.left.slice(0, 60).join("\n"))}</p></details>` : ""}
     <div class="imp-row">
       <button class="btn" data-imp="back">Start over</button>
-      ${r.exact ? "" : `<button class="btn" data-imp="ai" title="Sends the plan's text to Claude (Anthropic) to sort it. Remove student names first.">Read it with AI instead</button>`}
       <button class="btn primary" data-imp="make"${found ? "" : " disabled"}>Create the board</button>
     </div>
     <p class="imp-help">You can add timers, flashcards, pictures and more after it's made. The board opens as a new tab at the top.</p>`;
@@ -8432,8 +8430,6 @@ async function impRead(kind, payload, fname){
     else if (kind === "pdf") lines = await impLinesFromPdf(payload);
     else lines = impLinesFromText(payload);
     const all = lines.map(l => l.t).join("\n");
-    imp.text = all.replace(/FLOATLEDATA[\s\S]*?ENDDATA/g, "").slice(0, 40000);
-    imp.fname = fname;
     const exact = impFloatle(all);
     impDone(exact || impParse(lines, fname), fname);
   } catch(e){
@@ -8448,28 +8444,6 @@ function impFile(f){
   if (ext !== "docx" && ext !== "pdf"){ toast("Choose a Word (.docx) or PDF file, or paste the plan's text."); return; }
   if (f.size > 15 * MB){ toast("That file is over 15 MB. Paste the plan's text instead."); return; }
   f.arrayBuffer().then(buf => impRead(ext, buf, f.name), () => toast("Floatle couldn't open that file."));
-}
-async function impAI(){
-  if (!sb || !userId){ toast("Sign in to use AI reading."); return; }
-  const text = (imp.text || "").trim(); if (!text){ toast("There's no text to read."); return; }
-  const back = { ...imp };
-  imp.step = "busy"; imp.msg = "Claude is reading your plan. This takes about 10 seconds…"; renderImport();
-  try {
-    const { data, error } = await sb.functions.invoke("plan-to-board", { body:{ text } });
-    if (error || !data || data.error){
-      Object.assign(imp, back); imp.step = "review"; renderImport();
-      const code = data && data.error;
-      toast(code === "not_configured" ? "AI reading isn't turned on yet. Your plan was read without it." : code === "limit" ? "You've used AI reading a lot today. Try again tomorrow." : code === "pro" ? "AI reading comes with Floatle Pro." : "AI reading didn't work right now. Your plan was read without it.");
-      return;
-    }
-    const d = data.plan || {};
-    const res = { ai:true, name:String(d.name || ""), objective:String(d.objective || ""), donow:String(d.do_now || ""), homework:String(d.homework || ""), notes:String(d.sub_notes || ""), period:String(d.period || ""),
-      steps:(d.steps || []).map(s => ({ name:String(s.name || "").slice(0, 80), min:Math.max(0, Math.min(240, Math.round(+s.minutes || 0))), sub:String(s.directions || "") })).filter(s => s.name),
-      mats:[], matsOther:[], vocab:(d.vocabulary || []).map(v => [String(v.term || ""), String(v.meaning || "")]).filter(v => v[0]), left:[] };
-    (d.materials || []).forEach(x => { const k = impMatch(String(x)); if (k){ if (!res.mats.includes(k)) res.mats.push(k); } else res.matsOther.push(String(x)); });
-    impDone(res, back.fname);
-    track("plan_import_ai");
-  } catch(e){ Object.assign(imp, back); imp.step = "review"; renderImport(); toast("AI reading didn't work right now."); }
 }
 function impMake(){
   const r = imp.res, keep = id => imp.keep[id] !== false;
@@ -8503,7 +8477,7 @@ function impMake(){
   if ((r.notes && keep("notes")) || r.period) b.plan = { ...(r.notes && keep("notes") ? { notes:r.notes.slice(0, 2000) } : {}), ...(r.period ? { period:r.period } : {}) };
   state.boards.push(b); state.active = b.id;
   closeImport(); render(); save();
-  track("plan_import_made", { notes:notes.length, steps:steps.length, exact:!!r.exact, ai:!!r.ai });
+  track("plan_import_made", { notes:notes.length, steps:steps.length, exact:!!r.exact });
   toast(`“${name}” is ready. Look it over and add anything else you like.`);
 }
 $("impWrap").addEventListener("click", e => {
@@ -8514,7 +8488,6 @@ $("impWrap").addEventListener("click", e => {
   else if (a === "read"){ const t = $("impText").value; if (!t.trim()){ toast("Paste your plan first, or choose a file."); return; } impRead("text", t, ""); }
   else if (a === "back"){ imp = { step:"pick" }; renderImport(); }
   else if (a === "make") impMake();
-  else if (a === "ai") impAI();
 });
 $("impWrap").addEventListener("change", e => {
   if (e.target.id === "impFile") impFile(e.target.files[0]);
