@@ -92,6 +92,7 @@ body.tabs-tight:not(.present) .date{display:none}
 @keyframes subGlow{50%{box-shadow:0 0 0 3px rgba(63,174,90,.2),0 0 12px 4px rgba(63,174,90,.45)}}
 @media (prefers-reduced-motion:reduce){.sub-dot.live{animation:none}}
 body.present .sub-dot{display:none}
+.sub-dot.arrow-dot{top:auto;bottom:-.2rem;right:-.2rem;cursor:inherit;pointer-events:none}
 .sub-pop{position:fixed;z-index:9000;width:min(20rem,calc(100vw - 1.5rem));background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:.8rem;box-shadow:0 12px 32px rgba(0,0,0,.22);padding:.85rem 1rem .8rem}
 .sub-pop[hidden]{display:none}
 .sub-pop-h{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem}
@@ -3053,15 +3054,22 @@ function updateTabArrows(){
   else if (tight && contentW <= tabsEl.clientWidth - dateW) document.body.classList.remove("tabs-tight");
   const tabs = [...tabsEl.querySelectorAll("[data-board]")], vl = tabsEl.scrollLeft, vr = vl + tabsEl.clientWidth;
   // a board counts as hidden when less than half of it is showing
-  const hiddenL = tabs.filter(t => t.offsetLeft - tabsEl.offsetLeft + t.offsetWidth / 2 < vl).length;
-  const hiddenR = tabs.filter(t => t.offsetLeft - tabsEl.offsetLeft + t.offsetWidth / 2 > vr).length;
+  const tabsL = tabs.filter(t => t.offsetLeft - tabsEl.offsetLeft + t.offsetWidth / 2 < vl);
+  const tabsR = tabs.filter(t => t.offsetLeft - tabsEl.offsetLeft + t.offsetWidth / 2 > vr);
+  const hiddenL = tabsL.length, hiddenR = tabsR.length;
+  // a hidden board a sub has open (or opened today) shows its dot on the arrow too
+  const subOf = list => list.some(t => t.querySelector(".sub-dot.live")) ? "live" : list.some(t => t.querySelector(".sub-dot.earlier")) ? "earlier" : "";
   const canL = vl > 2, canR = vr < tabsEl.scrollWidth - 2;
   $("tabsWrap").classList.toggle("can-left", canL);
   $("tabsWrap").classList.toggle("can-right", canR);
-  [["tabsLeft", canL, hiddenL, "left"], ["tabsRight", canR, hiddenR, "right"]].forEach(([id, on, count, side]) => {
+  [["tabsLeft", canL, hiddenL, "left", subOf(tabsL)], ["tabsRight", canR, hiddenR, "right", subOf(tabsR)]].forEach(([id, on, count, side, sub]) => {
     const b = $(id); b.hidden = !on;
     const what = count ? count + " more board" + (count === 1 ? "" : "s") : "more boards";
-    b.title = `Show ${what} on the ${side}`; b.setAttribute("aria-label", b.title);
+    b.title = `Show ${what} on the ${side}` + (sub === "live" ? ". A sub has one of them on screen now" : sub ? ". A sub opened one of them today" : "");
+    b.setAttribute("aria-label", b.title);
+    let d = b.querySelector(".sub-dot");
+    if (sub && !d){ d = document.createElement("span"); d.setAttribute("aria-hidden", "true"); b.appendChild(d); }
+    if (d){ if (sub) d.className = "sub-dot arrow-dot " + sub; else d.remove(); }
     const m = b.querySelector(".more"); m.textContent = count || ""; m.hidden = !count;
   });
 }
