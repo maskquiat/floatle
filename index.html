@@ -1086,6 +1086,10 @@ body.present .bd-chip,body.viewing .bd-chip{display:none}
 .tb td.fx::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 .4em .4em 0;border-color:transparent #3D6FD1 transparent transparent;pointer-events:none}
 .tb td.err .tb-cell{color:#A3271A;font-weight:700}
 .tb td.box{text-align:center;vertical-align:middle}
+/* alignment a teacher picked in Format and sort (wins over numbers-right / words-left) */
+.tb td.al-l{text-align:left}.tb td.al-c{text-align:center}.tb td.al-r{text-align:right}
+.tb td.al-l .tb-sel{text-align:left;text-align-last:left}.tb td.al-r .tb-sel{text-align:right;text-align-last:right}
+.tb td.al-l .tb-box{margin-left:.45em}.tb td.al-r .tb-box{margin-right:.45em;margin-left:auto}
 .tb .tb-box{width:1.15em;height:1.15em;margin:.18em auto;padding:0;border:2px solid rgba(0,0,0,.6);border-radius:.22em;background:#fff;display:grid;place-items:center;cursor:pointer;color:#fff}
 .tb .tb-box svg{width:.8em;height:.8em;opacity:0}
 .tb td.box.on .tb-box{background:#2E7D4F;border-color:#2E7D4F}
@@ -1982,6 +1986,10 @@ const ICON = {
   bigger:'<svg viewBox="0 0 24 24" fill="currentColor"><text x="2" y="19" font-size="16" font-weight="700" font-family="Arial">A</text><path d="M16 11h2v-3h2v3h2v2h-2v3h-2v-3h-2z"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>',
+  // table alignment buttons
+  all:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-.15em"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>',
+  alc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-.15em"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>',
+  alr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-.15em"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M12 13l3 2M10 2h4"/></svg>',
   play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>',
   pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
@@ -6874,9 +6882,10 @@ function tblOf(n){
   const fit = (a, len) => { if (!Array.isArray(a)) return undefined; a = a.slice(0, len).map(x => +x > 0 ? +(+x).toFixed(2) : null); while (a.length < len) a.push(null); return a.some(x => x) ? a : undefined; };
   T.w = fit(T.w, w); T.h = fit(T.h, T.c.length);
   if (!T.w) delete T.w; if (!T.h) delete T.h;
-  // T.s = cell looks [[{ b:bold, bg:fill, fg:text color } or null]]; T.k = column settings
+  // T.s = cell looks [[{ b:bold, bg:fill, fg:text color, a:"l"|"c"|"r" alignment } or null]]; T.k = column settings
   // [{ f:number format, st:[status choices], cf:[color rules] } or null]. Only kept when something is set.
-  const look = x => x && typeof x === "object" && (x.b || x.bg || x.fg) ? { ...(x.b ? { b:1 } : {}), ...(x.bg ? { bg:String(x.bg) } : {}), ...(x.fg ? { fg:String(x.fg) } : {}) } : null;
+  const al = x => TBL_ALIGN[x.a] ? x.a : "";
+  const look = x => x && typeof x === "object" && (x.b || x.bg || x.fg || al(x)) ? { ...(x.b ? { b:1 } : {}), ...(x.bg ? { bg:String(x.bg) } : {}), ...(x.fg ? { fg:String(x.fg) } : {}), ...(al(x) ? { a:x.a } : {}) } : null;
   if (Array.isArray(T.s)){
     T.s = T.c.map((_, r) => { const a = Array.isArray(T.s[r]) ? T.s[r] : []; return Array.from({ length:w }, (_, c) => look(a[c])); });
     if (!T.s.some(row => row.some(Boolean))) delete T.s;
@@ -6898,6 +6907,7 @@ function tblOf(n){
 }
 // colors teachers can pick: soft fills that keep dark text readable on a projector, and darker text colors
 const TBL_FILL = { yellow:"#FFF1A8", green:"#C8EFC9", blue:"#CFE3FF", pink:"#FFD3E2", orange:"#FFDDB8", purple:"#E3D7FF", red:"#FFC9C4", gray:"#E2E4E7" };
+const TBL_ALIGN = { l:"left", c:"center", r:"right" };   // cell alignment; none set = numbers right, words left
 const TBL_INK = { red:"#B3261E", green:"#1E7A3C", blue:"#1F5FBF", purple:"#6A3FB5", orange:"#A64B00", gray:"#5B6874" };
 const TBL_FMT = { pct:"Percent (85%)", usd:"Dollars ($12.50)", int:"Whole number (1,200)", d1:"1 decimal (8.5)", d2:"2 decimals (8.50)" };
 const TBL_OPS = { lt:"is less than", lte:"is at most", gt:"is more than", gte:"is at least", eq:"is", ne:"is not", has:"contains", blank:"is empty", full:"is not empty", on:"is checked", off:"is not checked" };
@@ -6944,7 +6954,7 @@ function tblLook(T, V, r, c){
   let bg = own.bg && TBL_FILL[own.bg] || "", fg = own.fg && TBL_INK[own.fg] || "";
   const v = V[r] && V[r][c];
   if (v && k.cf) for (const rule of k.cf){ if (tblRuleHit(rule, v)){ bg = TBL_FILL[rule.col]; break; } }
-  return { b:!!own.b, bg, fg, st:!head && k.st && v && !v.box && !v.fx && !String(T.c[r][c]).trim().startsWith("=") ? k.st : null };
+  return { b:!!own.b, bg, fg, a:TBL_ALIGN[own.a] ? own.a : "", st:!head && k.st && v && !v.box && !v.fx && !String(T.c[r][c]).trim().startsWith("=") ? k.st : null };
 }
 const tblStyle = (T, look, c) => (T.w && T.w[c] ? `width:${T.w[c]}em;` : "") + (look.bg ? `background:${look.bg};` : "") + (look.fg ? `color:${look.fg};` : "");
 // keep cell looks and column settings lined up when rows or columns are added, removed or sorted
@@ -7128,13 +7138,13 @@ function tableBodyHTML(n, forPip){
   const cw = c => T.w && T.w[c] ? ` style="width:${T.w[c]}em"` : "";
   const canPick = !forPip && !frozen;   // status choices can be changed anywhere a checkbox can be ticked
   const cellHTML = (v, r, c) => {
-    const lk = tblLook(T, V, r, c), st = tblStyle(T, lk, c), sa = st ? ` style="${st}"` : "", bc = lk.b ? " bold" : "";
+    const lk = tblLook(T, V, r, c), st = tblStyle(T, lk, c), sa = st ? ` style="${st}"` : "", bc = (lk.b ? " bold" : "") + (lk.a ? " al-" + lk.a : "");
     if (lk.st){
       const cur = T.c[r][c].trim(), opts = lk.st.includes(cur) || !cur ? lk.st : [...lk.st, cur];
       return `<td data-r="${r}" data-c="${c}" class="st${bc}"${sa}>${hc}${hr}<select class="tb-sel${cur ? " s-" + tblStColor(cur) : ""}" data-tbsel="1" aria-label="Cell ${tblCol(c)}${r + 1}"${canPick ? "" : " disabled"}><option value="">—</option>${opts.map(o => `<option${o === cur ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></td>`;
     }
     if (v.box) return `<td data-r="${r}" data-c="${c}" class="box${v.on ? " on" : ""}${bc}"${sa}>${hc}${hr}<button class="tb-box" data-act="tbbox" role="checkbox" aria-checked="${v.on}" aria-label="Cell ${tblCol(c)}${r + 1}: ${v.on ? "done" : "not done"}"${ed ? ' title="Click or press Space to tick. Delete or Backspace turns it back into a plain cell."' : ""}>${ICON.check}</button></td>`;
-    const cls = [v.num ? "num" : "", v.fx ? "fx" : "", v.err ? "err" : "", lk.b ? "bold" : ""].filter(Boolean).join(" ");
+    const cls = [v.num ? "num" : "", v.fx ? "fx" : "", v.err ? "err" : "", lk.b ? "bold" : "", lk.a ? "al-" + lk.a : ""].filter(Boolean).join(" ");
     return `<td data-r="${r}" data-c="${c}"${cls ? ` class="${cls}"` : ""}${sa}${v.err ? ` title="${esc(TBL_ERR[v.err] || "")}"` : ""}><div class="tb-cell"${ce}${ed ? ` aria-label="Cell ${tblCol(c)}${r + 1}"` : ""}>${esc(v.d)}</div>${hc}${hr}</td>`;
   };
   const guide = ed ? `<tr class="tb-gr"><th class="tb-g"></th>${T.c[0].map((_, c) => `<th class="tb-g" data-c="${c}">${tblCol(c)}${hc}</th>`).join("")}</tr>` : "";
@@ -7146,11 +7156,11 @@ function tableBodyHTML(n, forPip){
       <button class="doc-btn alt" data-act="tbdelcol" title="Remove the column of the cell you're in">${ICON.x}Column</button>
       <label><input type="checkbox" data-act="tbhr" ${T.hr ? "checked" : ""}> Header row</label>
       <button class="doc-btn alt" data-act="tbboxcol" title="Turn the column you're in into checkboxes, or back into plain cells">${ICON.check}Checkboxes</button>
-      <button class="doc-btn alt" data-act="tbfmt" title="Bold, colors, number format, status choices, color rules and sorting for the cell or column you're in">Format and sort</button>
+      <button class="doc-btn alt" data-act="tbfmt" title="Bold, colors, alignment, number format, status choices, color rules and sorting for the cell or column you're in">Format and sort</button>
       ${cnt.on ? `<button class="doc-btn alt" data-act="tbuncheck" title="Untick every box, ready to use again">Uncheck all</button>` : ""}
       ${sized ? `<button class="doc-btn alt" data-act="tbfit" title="Make every column and row automatic again">Reset sizes</button>` : ""}
       <button class="doc-btn alt" data-act="tbcsv" title="Download as a CSV file for Excel or Google Sheets">${ICON.download}CSV</button>
-      <span class="tb-tip">Tab and Enter move between cells. Paste from Excel or Google Sheets to fill it in. Start a cell with = to do math: =SUM(B2:B6), =AVERAGE(C2:C6), =B2*C2. Type [ ] in a cell for a checkbox, and =CHECKED(B2:B9) counts the ticked ones. =IF(B2>=65,"Pass","Retake") and =COUNTIF(D2:D9,"Done") work too. Format and sort adds colors, % and $, status choices and sorting. Drag the edge of a column or row to size it, like in Excel; double-click the edge to fit.</span>
+      <span class="tb-tip">Tab and Enter move between cells. Paste from Excel or Google Sheets to fill it in. Start a cell with = to do math: =SUM(B2:B6), =AVERAGE(C2:C6), =B2*C2. Type [ ] in a cell for a checkbox, and =CHECKED(B2:B9) counts the ticked ones. =IF(B2>=65,"Pass","Retake") and =COUNTIF(D2:D9,"Done") work too. Format and sort adds colors, alignment (left, center, right), % and $, status choices and sorting. Drag the edge of a column or row to size it, like in Excel; double-click the edge to fit.</span>
     </div>`;
   const prog = cnt.all ? `<div class="tb-prog${cnt.on === cnt.all ? " all" : ""}" aria-live="polite">${ICON.check}${cnt.on} of ${cnt.all} done</div>` : "";
   return `<div class="tb-wrap"><table class="tb${C > 6 ? " wide" : ""}${T.w ? " sized" : ""}">${guide}${rows}</table></div>${prog}${bar}`;
@@ -7160,7 +7170,7 @@ function tblPlainHTML(n, L){
   if (!tblHasData(n)) return "";
   const T = tblOf(n), V = tblCompute(T);
   const tr = (row, tag, r) => `<tr>${row.map((v, c) => {
-    const lk = tblLook(T, V, r, c), st = (v.num ? "text-align:right;" : v.box ? "text-align:center;" : "") + (lk.b ? "font-weight:700;" : "") + (lk.bg ? `background:${lk.bg};` : "") + (lk.fg ? `color:${lk.fg};` : "");
+    const lk = tblLook(T, V, r, c), st = (lk.a ? `text-align:${TBL_ALIGN[lk.a]};` : v.num ? "text-align:right;" : v.box ? "text-align:center;" : "") + (lk.b ? "font-weight:700;" : "") + (lk.bg ? `background:${lk.bg};` : "") + (lk.fg ? `color:${lk.fg};` : "");
     return `<${tag}${st ? ` style="${st}"` : ""}>${v.box ? (v.on ? "☑" : "☐") : L(v.d)}</${tag}>`;
   }).join("")}</tr>`;
   return `<table>${T.hr ? `<thead>${tr(V[0], "th", 0)}</thead>` : ""}<tbody>${V.slice(T.hr ? 1 : 0).map((row, i) => tr(row, "td", i + (T.hr ? 1 : 0))).join("")}</tbody></table>`;
@@ -7173,6 +7183,7 @@ function tblRefresh(n){
     const r = +td.dataset.r, c = +td.dataset.c, v = V[r] && V[r][c]; if (!v) return;
     const el = td.querySelector(".tb-cell");
     const lk = tblLook(T, V, r, c); td.style.cssText = tblStyle(T, lk, c); td.classList.toggle("bold", lk.b);
+    for (const a in TBL_ALIGN) td.classList.toggle("al-" + a, lk.a === a);
     td.classList.toggle("num", !!v.num); td.classList.toggle("fx", !!v.fx); td.classList.toggle("err", !!v.err);
     if (v.err) td.title = TBL_ERR[v.err] || ""; else td.removeAttribute("title");
     if (el && el !== document.activeElement && el.textContent !== v.d) el.textContent = v.d;
@@ -7443,11 +7454,12 @@ function tblFmtRender(){
       <select data-tf="rcol" data-i="${i}" aria-label="Color">${Object.keys(TBL_FILL).map(o => `<option value="${o}"${o === ru.col ? " selected" : ""}>${o}</option>`).join("")}</select>
       <button type="button" class="linklike" data-tf="rdel" data-i="${i}">Remove</button></div>`).join("");
   $("tbFmt").innerHTML = `<div class="tbf-top"><b>Format and sort</b><button type="button" class="btn" data-tf="close">Done</button></div>
-    <h4>Bold and colors</h4>
+    <h4>Bold, colors and alignment</h4>
     <div class="tbf-row"><span class="tbf-seg" role="group" aria-label="Apply to">${seg("cell", "This cell")}${seg("row", "This row")}${seg("col", "This column")}</span></div>
     <div class="tbf-row"><button type="button" class="btn" data-tf="bold" aria-pressed="${!!own.b}"><b>B</b> Bold</button><button type="button" class="btn" data-tf="clear">Clear formatting</button></div>
     <div class="tbf-row" aria-label="Fill">${fills}</div>
     <div class="tbf-row" aria-label="Text color">${inks}</div>
+    <div class="tbf-row"><span>Align:</span><span class="tbf-seg" role="group" aria-label="Alignment">${Object.entries(TBL_ALIGN).map(([a, l]) => `<button type="button" data-tf="align" data-v="${a}" aria-pressed="${own.a === a}" title="${own.a === a ? "Press again to go back to automatic (numbers right, words left)" : "Align " + l}">${ICON["al" + a]} ${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</span></div>
     <p class="hint">Applies to ${where}.</p>
     <h4>Column ${col}</h4>
     <div class="tbf-row"><label>Numbers <select data-tf="fmt"><option value="">Automatic</option>${Object.entries(TBL_FMT).map(([f, l]) => `<option value="${f}"${k.f === f ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
@@ -7464,7 +7476,7 @@ function tblFmtCells(T, fn){
   const R = T.c.length, C = T.c[0].length, { r, c, scope } = tbf;
   if (!T.s) T.s = T.c.map(() => Array(C).fill(null));
   for (let i = 0; i < R; i++) for (let j = 0; j < C; j++){
-    if (scope === "cell" ? i === r && j === c : scope === "row" ? i === r : j === c){ const o = { ...(T.s[i][j] || {}) }; fn(o); T.s[i][j] = (o.b || o.bg || o.fg) ? o : null; }
+    if (scope === "cell" ? i === r && j === c : scope === "row" ? i === r : j === c){ const o = { ...(T.s[i][j] || {}) }; fn(o); T.s[i][j] = (o.b || o.bg || o.fg || o.a) ? o : null; }
   }
 }
 function tblColSet(T, fn){
@@ -7513,7 +7525,8 @@ document.addEventListener("click", e => {
   if (a === "sort"){ tblSort(n, tbf.c, +v); return; }
   if (a === "bold"){ const on = !((T.s && T.s[tbf.r] && T.s[tbf.r][tbf.c]) || {}).b; tblFmtCells(T, o => { if (on) o.b = 1; else delete o.b; }); }
   else if (a === "bg" || a === "fg") tblFmtCells(T, o => { if (v) o[a] = v; else delete o[a]; });
-  else if (a === "clear") tblFmtCells(T, o => { delete o.b; delete o.bg; delete o.fg; });
+  else if (a === "align"){ const same = ((T.s && T.s[tbf.r] && T.s[tbf.r][tbf.c]) || {}).a === v; tblFmtCells(T, o => { if (same) delete o.a; else o.a = v; }); }
+  else if (a === "clear") tblFmtCells(T, o => { delete o.b; delete o.bg; delete o.fg; delete o.a; });
   else if (a === "radd") tblColSet(T, o => { o.cf = [...(o.cf || []), { op:"lt", v:"65", col:"red" }]; });
   else if (a === "rdel") tblColSet(T, o => { o.cf = (o.cf || []).filter((_, i) => i !== +b.dataset.i); if (!o.cf.length) delete o.cf; });
   else return;
