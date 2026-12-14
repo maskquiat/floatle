@@ -1,0 +1,8 @@
+# Floatle welcomes search engines and AI assistants.
+# Shared class boards (floatle.com/?s=BOARDCODE) are private to a teacher and their substitute, so they stay out of search.
+User-agent: *
+Allow: /
+Disallow: /*?s=
+Disallow: /*&s=
+
+Sitemap: https://floatle.com/sitemap.xml
