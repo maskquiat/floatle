@@ -8511,6 +8511,13 @@ function closeImport(){ imp = null; $("impWrap").hidden = true; }
 const IMP_PRIVACY = "Leave out student names and anything from IEPs or 504 plans. Floatle reads the plan on this computer; it isn't uploaded.";
 function renderImport(){
   const box = $("impBody"); if (!imp) return;
+  if (imp.step === "choose"){
+    const L = imp.lessons;
+    box.innerHTML = `<p class="share-intro"><b>This file has ${L.length} lessons.</b> Choose one to turn into a board. To make a board for another one, import the file again and choose it.</p>
+      <div class="imp-parts">${L.map((r, i) => `<label class="imp-part"><input type="radio" name="impLesson" value="${i}"${i === (imp.pickI || 0) ? " checked" : ""}><div><b>${esc(r.name || "Lesson " + (i + 1))}${r.period ? " · Period " + esc(r.period) : ""}</b><span>${esc(r.steps.map((s, j) => (j + 1) + ". " + s.name).join("\n") || r.donow || r.objective)}</span></div></label>`).join("")}</div>
+      <div class="imp-row"><button class="btn" data-imp="back">Start over</button><button class="btn primary" data-imp="choose">Next</button></div>`;
+    return;
+  }
   if (imp.step === "busy"){ box.innerHTML = `<p class="share-intro">${esc(imp.msg || "Reading your plan…")}</p>`; return; }
   if (imp.step === "pick"){
     box.innerHTML = `<p class="share-intro">Turn a lesson plan, including an old one, into a new board. Floatle finds the objective, Do Now, agenda, homework, materials and vocabulary, and you check them before the board is made.</p>
@@ -8532,6 +8539,8 @@ function renderImport(){
     add("agenda", `Agenda (${r.steps.length} step${r.steps.length > 1 ? "s" : ""})`, "#BFDDF5", r.steps.map((s, i) => `${i + 1}. ${s.name}${s.min ? " · " + s.min + " min" : ""}`).join("\n"));
     if (timed) add("timed", "Timed note for the same steps", "#D9CCF5", "Total " + r.steps.reduce((a, s) => a + (s.min || 0), 0) + " min. Directions under each step go on the sub lesson plan.");
   }
+  const acts = impActs(r);
+  if (acts.length) add("acts", `A note for each activity (${acts.length})`, "#FFFDF6", acts.map(s => s.name).join("\n") + "\nEach note has that activity's directions, one step per line.");
   add("homework", "Homework", "#F7C6D4", r.homework);
   const matNames = r.mats.map(m => MAT_NAME[m]).concat(r.matsOther);
   add("materials", "Materials", "#EEE9DD", matNames.join(", "));
@@ -8592,17 +8601,22 @@ async function impLinesFromPdf(buf){
       if (!row){ row = { y, h, items:[] }; rows.push(row); }
       row.items.push({ x, w:it.width || 0, s:it.str });
     });
+    const lines = [];
     rows.sort((a, b) => b.y - a.y).forEach(r => {
       r.items.sort((a, b) => a.x - b.x);
       let t = "", end = null;
       r.items.forEach(i => { if (end !== null && i.x - end > 1.5 && !/\s$/.test(t) && !/^\s/.test(i.s)) t += i.x - end > 18 ? "   " : " "; t += i.s; end = i.x + i.w; });
-      out.push({ t, big:r.h });
+      // where the line starts and ends, so lines the PDF wrapped mid-sentence can be joined back up
+      const x0 = r.items[0].x, x1 = Math.max(...r.items.map(i => i.x + i.w));
+      lines.push({ t, big:r.h, x1, cw:t.trim().length ? Math.max(2, (x1 - x0) / t.length) : 5 });
     });
+    const right = Math.max(0, ...lines.map(l => l.x1));
+    lines.forEach(l => { l.right = right; out.push(l); });
   }
   // the biggest text on the page reads as a heading
   const sizes = out.map(l => l.big).sort((a, b) => a - b), body = sizes[Math.floor(sizes.length / 2)] || 10;
   out.forEach(l => { l.h = l.big > body * 1.15 && l.t.trim().length < 70; });
-  return out;
+  return impReflow(out);
 }
 const impLinesFromText = s => String(s || "").replace(/\r\n?/g, "\n").split("\n").map(t => ({ t, li:/^\s*([-*•·▪◦‣]|\d{1,2}[.)]|[a-z][.)])\s+/i.test(t) }));
 // ----- reading the lines -----
@@ -8639,20 +8653,116 @@ function impMatch(name){
   for (const [a, k] of Object.entries(alias)) if (s.includes(a)) return k;
   return null;
 }
+// ----- marks at the start of a line: 1) 2. (3) Step 4 = numbered; a. b) = lettered; - • = bullets -----
+const IMP_MARK = /^\s*(?:(\d{1,2})[.)]|\((\d{1,2})\)|step\s+(\d{1,2})[:.)]?|([a-z])[.)]|\(([a-z])\)|([-*•·▪◦‣➢➤►]))\s+/i;
+function impMarkOf(L){
+  const m = IMP_MARK.exec(String(L.t || ""));
+  if (m){ if (m[1] || m[2] || m[3]) return { k:"num", lab:m[1] || m[2] || m[3] }; if (m[4] || m[5]) return { k:"let", lab:(m[4] || m[5]).toLowerCase() }; return { k:"bul", lab:"" }; }
+  return L.li ? { k:L.sub ? "let" : "li", lab:"" } : { k:"", lab:"" };
+}
+// dates, "S" Day, Room 8: details about the class, not the lesson's name
+const IMP_DATE = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?(?:\s+\d{4})?|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})$|^(?:mon|tues|wednes|thurs|fri|satur|sun)day$/i;
+const IMP_DAYROOM = /^["“”'‘’]?[a-z0-9]{1,2}["“”'‘’]?\s*day\b|\broom\s*#?\s*\d+|\brm\.?\s*\d+/i;
+const IMP_DN = /^(do[- ]?now|warm[- ]?ups?|bell ?ringers?|bell work|starters?|openers?|entry (task|ticket|slip))\b/i;
+const impClean = t => String(t || "").replace(/ /g, " ").replace(/[\t ]+/g, " ").trim();
+const impTitleCase = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s\-/(&])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (And|Of|The|For|To|In|On|With|A|An)(?= )/g, w => w.toLowerCase()) : t;
+function impIsSection(t){
+  const low = t.toLowerCase().replace(/^[^a-z0-9]+/, "").replace(/[:\s]+$/, "");
+  return /(^|\s)agenda$/.test(low) || IMP_SEC.some(([, re]) => { const m = re.exec(low); return m && m[0].length >= low.length - 2; }) || IMP_PHASE.test(low);
+}
+// a class or lesson title: LEARNING STRATEGIES PROGRAM, or big/bold text that isn't a usual heading
+function impIsTitle(L, t){
+  if (t.length < 4 || t.length > 60 || /:$/.test(t) || IMP_MARK.test(t) || (t.replace(/[^A-Za-z]/g, "").length < 4)) return false;
+  if (IMP_DATE.test(t) || IMP_DAYROOM.test(t) || /^(periods?|pd\.?|block)\b/i.test(t) || impIsSection(t)) return false;
+  const caps = t === t.toUpperCase() && /[A-Z]{3}/.test(t) && t.split(/\s+/).length >= 2;
+  return caps || !!L.h;
+}
+// lines a PDF (or pasted PDF text) broke mid-sentence are joined back together
+function impReflow(lines){
+  const out = [];
+  for (const L of lines){
+    const t = impClean(L.t), prev = out[out.length - 1], pt = prev ? impClean(prev.t) : "";
+    // a number or letter on a line by itself ("2)") belongs to the line after it
+    if (prev && t && /^(\d{1,2}[.)]|\(\d{1,2}\)|[a-z][.)]|[-•])$/i.test(pt) && !L.h){ prev.t = pt + " " + t; prev.x1 = L.x1; prev.h = false; continue; }
+    if (prev && t && pt && !L.h && !prev.h && !L.li && !IMP_MARK.test(t)
+        && !(/[.!?:]["”’)]?$/.test(pt) && /^["“]?[A-Z0-9]/.test(t))
+        && ((prev.right && prev.right - prev.x1 < (t.split(" ")[0].length + 1) * prev.cw * 1.15 + 2) || (pt.length >= 60 && /^[a-z(]/.test(t) && !/[.!?:]$/.test(pt)))){
+      prev.t = pt + " " + t; prev.x1 = L.x1; continue;
+    }
+    out.push({ ...L });
+  }
+  return out;
+}
+// one file with two classes' plans (a sub day): each new class title after a numbered agenda starts a new lesson
+function impSplit(lines){
+  const segs = [[]]; let nums = 0;
+  lines.forEach((L, i) => {
+    const t = impClean(L.t);
+    if (t && nums >= 2 && impIsTitle(L, t)){
+      const next = lines.slice(i + 1).map(x => impClean(x.t)).filter(Boolean).slice(0, 5);
+      if (next.some(x => /^(periods?|pd\.?|block)\b/i.test(x) || /(^|\s)agenda:?$/i.test(x) || IMP_DN.test(x.replace(IMP_MARK, "")) || /^\s*(1[.)]|\(1\))\s/.test(x) || IMP_DATE.test(x))){ segs.push([]); nums = 0; }
+    }
+    segs[segs.length - 1].push(L);
+    const mk = impMarkOf(L).k; if (mk === "num" || mk === "li") nums++;
+  });
+  return segs.filter(s => s.some(L => impClean(L.t)));
+}
+// "add the following: a, b, c, and d" becomes a lead line and one bullet per item, so students can scan it
+function impListify(s){
+  let depth = 0, colon = -1;
+  for (let i = 0; i < s.length; i++){ const ch = s[i]; if (ch === "(" || ch === "[") depth++; else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1); else if (ch === ":" && !depth && s[i + 1] === " "){ colon = i; break; } }
+  if (colon < 3) return [s];
+  const parts = []; let cur = ""; depth = 0;
+  for (const ch of s.slice(colon + 2)){ if (ch === "(" || ch === "[") depth++; if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1); if ((ch === "," || ch === ";") && !depth){ parts.push(cur); cur = ""; } else cur += ch; }
+  parts.push(cur);
+  const items = parts.map(x => x.trim().replace(/^(and|or)\s+/i, "")).filter(Boolean);
+  if (items.length > 1 && /^etc\.?$/i.test(items[items.length - 1])){ const e = items.pop(); items[items.length - 1] += ", " + e; }
+  if (items.length < 3 || items.some(x => x.length > 60)) return [s];
+  return [s.slice(0, colon + 1), ...items.map(x => "• " + (/etc\.$/i.test(x) ? x : x.replace(/\.$/, "")))];
+}
+// a long sentence joined with ";" reads better as two lines
+function impSemi(s){
+  if (s.length < 110) return [s];
+  const out = []; let cur = "", depth = 0;
+  for (let i = 0; i < s.length; i++){ const ch = s[i]; if (ch === "(") depth++; if (ch === ")") depth = Math.max(0, depth - 1); if (ch === ";" && !depth && s[i + 1] === " "){ out.push(cur.trim()); cur = ""; i++; } else cur += ch; }
+  out.push(cur.trim());
+  return out.filter(Boolean).map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+}
+// lines → note text: a. b. c. and bullets on their own lines, a blank line before labels like "Directions" or "Examples:"
+function impFormat(items){
+  const out = [];
+  items.forEach(x => {
+    const s = x.t; if (!s) return;
+    const label = !x.k && s.length < 60 && (/:$/.test(s) || /^directions?\b/i.test(s));
+    if (label && out.length && out[out.length - 1] !== "") out.push("");
+    const pre = x.k === "let" && x.lab ? x.lab + ". " : x.k === "num" ? x.lab + ". " : x.k ? "• " : "";
+    impSemi(s).forEach((seg, j) => impListify(seg).forEach((p, k) => out.push(j === 0 && k === 0 ? pre + p : (pre ? "   " : "") + p)));
+  });
+  while (out.length && out[out.length - 1] === "") out.pop();
+  return out.join("\n");
+}
 function impParse(lines, fname){
   const r = { name:"", objective:"", donow:"", homework:"", notes:"", period:"", steps:[], mats:[], matsOther:[], vocab:[], left:[] };
   const acc = { objective:[], donow:[], homework:[], notes:[] };
   let sec = null, step = null, first = true;
-  const clean = t => String(t || "").replace(/ /g, " ").replace(/[\t ]+/g, " ").trim();
-  const strip = t => t.replace(/^([-*•·▪◦‣➢➤►]|\d{1,2}[.)]|[a-z][.)]|\(\d{1,2}\)|step \d+[:.)]?)\s+/i, "").trim();
-  const newStep = (raw, li) => {
+  const strip = t => t.replace(IMP_MARK, "").trim();
+  // a step of the lesson: "Do Now: Students must…", "Activity 1: Wordlist Reading (read aloud)…- first two pages",
+  // "LSP Progress & Quarter Check-In (Spreadsheet)- Schoology Assignment"
+  const startStep = (raw, lvl) => {
     const { min, t } = impMinutes(raw);
-    let name = t, sub = "";
-    const cut = /^(.{2,60}?)(?::\s+|\s+[-–—]\s+)(.+)$/.exec(t);
-    if (cut && (t.length > 45 || !li || IMP_PHASE.test(cut[1].toLowerCase()) || /^(do[- ]?now|warm[- ]?up|bell ?ringer)\b/i.test(cut[1]))){ name = cut[1]; sub = cut[2]; }
-    else if (t.length > 70){ const s1 = /^(.{8,70}?[.!?])\s+(.+)$/.exec(t); if (s1){ name = s1[1].replace(/[.]$/, ""); sub = s1[2]; } }
-    step = { name:name.trim().slice(0, 80), min, sub:sub ? [sub] : [] };
+    let name = t, body = [];
+    const cut = /^(.{2,70}?):\s+(.+)$/.exec(t) || /^(.{2,70}?)\s+[-–—]\s+(.+)$/.exec(t) || /^(.{2,70}?\))\s*[-–—]\s*(.+)$/.exec(t);
+    if (cut){
+      name = cut[1].trim(); const rest = cut[2].trim();
+      if (rest.length <= 40 && !IMP_DN.test(name) && !/^(homework|hw)\b/i.test(name) && t.length <= 80){ step = { name:t, min, lvl, body:[], dn:false, hw:false }; r.steps.push(step); sec = "agenda"; return; }
+      // "Activity 1" alone says little: add what the activity is
+      if (/^(activity|step|part|station|task|round|center|lesson)\s*\d+[a-z]?$/i.test(name)){ const lead = /^([^(:\-–—]{2,40}?)\s*(?:\(|[-–—]|$)/.exec(rest); if (lead) name += ": " + lead[1].trim(); }
+      const two = /^(.{6,}?\))\s*[-–—]\s*(.+)$/.exec(rest);
+      body = two ? [two[1], two[2].charAt(0).toUpperCase() + two[2].slice(1)] : [rest];
+    } else if (t.length > 70){ const s1 = /^(.{8,70}?[.!?])\s+(.+)$/.exec(t); if (s1){ name = s1[1].replace(/[.]$/, ""); body = [s1[2]]; } else { name = t.slice(0, 60).replace(/\s+\S*$/, "") + "…"; body = [t]; } }
+    step = { name:name.slice(0, 80), min, lvl, body:body.map(b => ({ k:"", lab:"", t:b })), dn:IMP_DN.test(name), hw:/^(homework|hw)\b/i.test(name) };
     if (step.name) r.steps.push(step); else step = null;
+    sec = "agenda";
   };
   const addMats = t => t.split(/[,;•]|\s+and\s+/i).map(x => x.replace(/^\s*(a|an|the|their|your|students'?)\s+/i, "").trim()).filter(x => x && x.length < 50).forEach(x => {
     const k = impMatch(x); if (k){ if (!r.mats.includes(k)) r.mats.push(k); } else if (!r.matsOther.includes(x)) r.matsOther.push(x.charAt(0).toUpperCase() + x.slice(1));
@@ -8661,23 +8771,34 @@ function impParse(lines, fname){
     const m = /^(.{1,40}?)\s*(?:[:=]|\s[-–—]\s|\s\(|\t)\s*(.+?)\)?$/.exec(t);
     if (m) r.vocab.push([m[1].trim(), m[2].trim()]); else if (t.length < 40) t.split(/[,;]/).map(x => x.trim()).filter(Boolean).forEach(x => r.vocab.push([x, ""]));
   };
-  const put = (t, L) => {
-    if (sec === "objective" || sec === "donow" || sec === "homework" || sec === "notes") acc[sec].push(t);
-    else if (sec === "agenda"){ if (step && !L.li && t.length > 70) step.sub.push(t); else if (step && L.sub) step.sub.push(t); else newStep(t, L.li); }
-    else if (sec === "phase"){ if (step) step.sub.push(t); }
+  const put = (t, mk) => {
+    if (sec === "objective" || sec === "donow" || sec === "homework" || sec === "notes") acc[sec].push({ ...mk, t });
+    else if (sec === "agenda"){ if (step && (step.lvl !== "plain" || t.length > 70)) step.body.push({ ...mk, t }); else startStep(t, "plain"); }
     else if (sec === "materials") addMats(t);
     else if (sec === "vocab") addVocab(t);
     else if (sec !== "skip") r.left.push(t);
   };
   for (const L of lines){
-    const raw = clean(L.t); if (!raw) continue;
-    const t = strip(raw), low = t.toLowerCase().replace(/^[^a-z0-9]+/, "");
+    const raw = impClean(L.t); if (!raw) continue;
+    const mk = impMarkOf({ ...L, t:raw }), t = strip(raw), low = t.toLowerCase().replace(/^[^a-z0-9]+/, "");
     if (!t) continue;
-    // "Students will be able to…" or "I can…" is an objective even without a heading
-    if (/^(students will be able to|swbat|i can|i will)\b/i.test(t) && sec !== "objective" && !acc.objective.length){ sec = "objective"; step = null; first = false; acc.objective.push(t); continue; }
-    if (sec === "agenda" && L.li && !L.h){ put(t, L); continue; }
-    const pm = /^(?:period|pd\.?|block)\s*(\d{1,2}[a-z]?)\b/i.exec(t);
-    if (pm && t.length < 40 && !r.period){ r.period = pm[1]; first = false; continue; }
+    // the date, "S" Day | Room 8: about the class, not the lesson
+    if (t.length < 50 && !mk.k && (IMP_DATE.test(t) || IMP_DAYROOM.test(t))) continue;
+    const pm = /^(?:periods?|pd\.?|block)\s*[:#]?\s*(\d{1,2}[a-z]?)\b/i.exec(t);
+    if (pm && t.length < 40){ if (!r.period) r.period = pm[1]; first = false; continue; }
+    // the class or lesson title becomes the board's name
+    if (!r.name && !r.steps.length && !sec && impIsTitle(L, t)){ r.name = impTitleCase(t); first = false; continue; }
+    // "Important: …" is for the sub, wherever it is
+    if (!mk.k && /^(important|please note|note to (the )?sub(stitute)?)\s*[:!\-–—]/i.test(t)){ acc.notes.push({ k:"", lab:"", t }); first = false; continue; }
+    // inside a step: its a. b. c. and bullets are its directions
+    if (sec === "agenda" && step && mk.k && mk.k !== step.lvl && !(step.lvl === "plain" && mk.k !== "let")){ step.body.push({ ...mk, t }); continue; }
+    // a numbered line is a step of the lesson ("1) Do Now: …"), unless it's under a heading like Objective or Materials
+    const phaseName = IMP_DN.test(t) || IMP_PHASE.test(low);
+    if ((mk.k === "num" || mk.k === "li" || (mk.k && sec === "agenda")) && (!sec || sec === "agenda" || ((sec === "objective" || sec === "donow") && phaseName && mk.k === "num"))){ startStep(t, mk.k); first = false; continue; }
+    // "Students will be able to…" or "I can…" is an objective even without a heading, but only before the lesson starts
+    if (/^(students will be able to|swbat|i can|i will)\b/i.test(t) && !sec && !r.steps.length && !acc.objective.length){ sec = "objective"; step = null; first = false; acc.objective.push({ ...mk, t }); continue; }
+    // "LSP Agenda", "Today's Agenda"
+    if (!mk.k && /^(.{0,30}\s)?agenda\s*:?$/i.test(t)){ sec = "agenda"; step = null; first = false; continue; }
     let hit = null;
     for (const [id, re] of IMP_SEC){
       const m = re.exec(low); if (!m) continue;
@@ -8687,33 +8808,36 @@ function impParse(lines, fname){
         hit = { id, rest:after.replace(/^\s*(\([^)]*\))?\s*[:\-–—|]?\s*/, "").trim(), mins:impMinutes(t).min }; break;
       }
     }
-    if (!hit){
+    if (!hit && !(sec === "agenda" && step && step.lvl !== "plain" && step.lvl !== "phase")){
+      // a lesson phase used as a heading ("Mini-lesson (10 min)") is a step; what's under it is the sub's directions
       const m = IMP_PHASE.exec(low);
       if (m && (t.length < 70 || /^\s*(\([^)]*\))?\s*[:\-–—|]/.test(t.slice(m[0].length)))){ const after = t.slice(m[0].length); if (/^\s*$/.test(after) || /^\s*(\([^)]*\))?\s*[:\-–—|]/.test(after) || /^\s*\(/.test(after) || /^\s*\d/.test(after) || L.h){
-        const tm = impMinutes(t), nm = t.slice(0, m[0].length + (t.length - low.length)).trim();
-        step = { name:nm || t, min:tm.min, sub:[] }; r.steps.push(step); sec = "phase"; first = false;
-        const rest = impMinutes(t.slice(nm.length)).t.replace(/^[\s:\-–—|]+/, "").trim(); if (rest) step.sub.push(rest);
-        continue;
+        startStep(t, "phase"); first = false; continue;
       } }
     }
-    if (hit) first = false;
     if (hit){
+      first = false;
       if (hit.id === "meta-name"){ if (hit.rest && !r.name) r.name = hit.rest; sec = null; continue; }
       if (hit.id === "meta-period"){ if (hit.rest) r.period = hit.rest.slice(0, 20); sec = null; continue; }
       if (hit.id === "meta-skip"){ sec = null; continue; }
       sec = hit.id; step = null;
       if (sec === "donow" && hit.mins){ r.donowMin = hit.mins; }
-      if (hit.rest) put(hit.id === "donow" ? impMinutes(hit.rest).t : hit.rest, L);
+      if (hit.rest) put(hit.id === "donow" ? impMinutes(hit.rest).t : hit.rest, { k:"", lab:"" });
       continue;
     }
-    if (!sec && !r.name && t.length < 70 && (L.h || first)){ r.name = t; first = false; continue; }
+    if (!sec && !r.name && t.length < 70 && (L.h || first)){ r.name = impTitleCase(t); first = false; continue; }
     first = false;
-    put(t, L);
+    put(t, mk);
   }
-  ["objective", "donow", "homework", "notes"].forEach(k => { r[k] = acc[k].join("\n").trim(); });
-  r.steps.forEach(s => { s.sub = s.sub.join(" ").trim(); });
+  // a numbered "Do Now: …" step fills the Do Now note (and Homework the same way) when there's no Do Now heading
+  r.steps.forEach(s => {
+    if (s.dn && !acc.donow.length && s.body.length){ acc.donow = s.body; s.body = []; }
+    else if (s.hw && !acc.homework.length && s.body.length){ acc.homework = s.body; s.body = []; }
+  });
+  ["objective", "donow", "homework", "notes"].forEach(k => { r[k] = impFormat(acc[k]).trim(); });
+  r.steps.forEach(s => { s.text = impFormat(s.body); s.sub = s.body.map(b => (b.k === "let" && b.lab ? b.lab + ". " : "") + b.t).join(" ").trim(); delete s.body; delete s.lvl; delete s.dn; delete s.hw; });
   // the Do Now goes first in the agenda when the plan has one but its agenda doesn't list it
-  if (r.donow && r.steps.length && !r.steps.some(s => /do[- ]?now|warm[- ]?up|bell ?ring/i.test(s.name))) r.steps.unshift({ name:"Do Now", min:r.donowMin || 0, sub:"" });
+  if (r.donow && r.steps.length && !r.steps.some(s => IMP_DN.test(s.name))) r.steps.unshift({ name:"Do Now", min:r.donowMin || 0, sub:"", text:"" });
   if (!r.name) r.name = String(fname || "").replace(/\.[a-z0-9]+$/i, "").replace(/[_]+/g, " ").trim().slice(0, 60);
   return r;
 }
@@ -8739,10 +8863,18 @@ async function impRead(kind, payload, fname){
     let lines;
     if (kind === "docx") lines = await impLinesFromDocx(payload);
     else if (kind === "pdf") lines = await impLinesFromPdf(payload);
-    else lines = impLinesFromText(payload);
+    else lines = impReflow(impLinesFromText(payload));
     const all = lines.map(l => l.t).join("\n");
     const exact = impFloatle(all);
-    impDone(exact || impParse(lines, fname), fname);
+    if (exact){ impDone(exact, fname); return; }
+    // a file with more than one class's lesson (a whole sub day): the teacher picks one
+    const lessons = impSplit(lines).map(seg => impParse(seg, fname)).filter(r => r.steps.length || r.objective || r.donow || r.homework);
+    if (lessons.length > 1){
+      imp.lessons = lessons; imp.fname = fname; imp.step = "choose"; renderImport();
+      track("plan_import_lessons", { lessons:lessons.length });
+      return;
+    }
+    impDone(lessons[0] || impParse(lines, fname), fname);
   } catch(e){
     imp.step = "pick"; renderImport();
     toast(kind === "text" ? "Floatle couldn't read that text." : "Floatle couldn't open that file. Check your internet connection, or copy the plan's text and paste it instead.");
@@ -8756,39 +8888,63 @@ function impFile(f){
   if (f.size > 15 * MB){ toast("That file is over 15 MB. Paste the plan's text instead."); return; }
   f.arrayBuffer().then(buf => impRead(ext, buf, f.name), () => toast("Floatle couldn't open that file."));
 }
+// steps whose directions get a note of their own (the Do Now and Homework already have theirs)
+const impActs = r => (r.steps || []).filter(s => s.text && s.text.trim());
+// how tall a text note needs to be (in % of the board) and how big its text can be, so it reads without scrolling.
+// Text is max(15px, 24.6px × s) on a board about 1500 × 700 px.
+function impFit(text, w, maxH){
+  const est = s => { const px = Math.max(15, 24.6 * s), cpl = Math.max(12, (w / 100 * 1500 - 34) / (px * .5));
+    const lines = String(text || "").split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
+    return 9 + lines * px * 1.3 / 7; };
+  for (const s of [1, .9, .8, .7, .6]){ const h = est(s); if (h <= maxH) return { s, h:Math.max(16, Math.ceil(h)) }; }
+  return { s:.6, h:maxH };
+}
 function impMake(){
   const r = imp.res, keep = id => imp.keep[id] !== false;
   const name = ($("impName").value || "").trim() || "Imported lesson";
-  const notes = [];
-  // three columns, each note stacked under the one before it
-  const col = [{ x:2, w:31, y:4 }, { x:35, w:30, y:4 }, { x:67, w:31, y:4 }];
+  const notes = [], acts = keep("acts") ? impActs(r) : [];
+  // columns, each note stacked under the one before it; with activity notes there are four narrower columns
+  const col = acts.length ? [{ x:1.5, w:23.5, y:3 }, { x:26, w:23.5, y:3 }, { x:50.5, w:23.5, y:3 }, { x:75, w:23.5, y:3 }]
+    : [{ x:2, w:31, y:4 }, { x:35, w:30, y:4 }, { x:67, w:31, y:4 }];
   const place = (n, c, h) => { const k = col[c]; n.x = k.x; n.w = k.w; n.y = k.y; n.h = h; k.y += h + 2; notes.push(n); return n; };
-  if (r.objective && keep("objective")){ const n = makeNote("objective"); n.text = r.objective; place(n, 0, Math.min(40, 14 + Math.ceil(r.objective.length / 32) * 5)); }
-  if (r.donow && keep("donow")){ const n = makeNote("donow"); n.text = r.donow; place(n, 0, Math.min(36, 14 + Math.ceil(r.donow.length / 32) * 5)); }
-  if (r.homework && keep("homework")){ const n = makeNote("homework"); n.text = r.homework; place(n, 0, Math.min(32, 14 + Math.ceil(r.homework.length / 32) * 5)); }
-  const steps = r.steps.slice(0, 20);
+  const text = (type, t, c, maxH, title) => { const n = makeNote(type); n.text = t; if (title) n.title = title; const f = impFit(t, col[c].w, maxH); n.s = f.s; return place(n, c, f.h); };
+  if (r.objective && keep("objective")) text("objective", r.objective, 0, 34);
+  if (r.donow && keep("donow")) text("donow", r.donow, 0, 46);
+  if (r.homework && keep("homework")) text("homework", r.homework, 0, 30);
+  const steps = r.steps.slice(0, 20), timedOn = steps.some(s => s.min) && keep("timed");
   if (steps.length && keep("agenda")){
     const a = makeNote("agenda"); a.items = steps.map(s => ({ id:uid(), t:s.name, done:false, ...(s.sub ? { sub:s.sub.slice(0, 600) } : {}) }));
-    place(a, 1, Math.min(60, 14 + steps.length * 6));
-    if (steps.some(s => s.min) && keep("timed")){
+    const f = impFit(steps.map(s => "xxx " + s.name).join("\n"), col[1].w, 60); a.s = f.s;
+    place(a, 1, Math.max(f.h, Math.min(60, 14 + steps.length * 6 * f.s)));
+    if (timedOn){
       const t = makeNote("timed"); t.tasks = steps.map(s => ({ id:uid(), t:s.name, min:s.min || 5, actual:null, ...(s.sub ? { sub:s.sub.slice(0, 600) } : {}) }));
-      place(t, 2, Math.min(70, 26 + steps.length * 6));
+      place(t, acts.length ? 1 : 2, Math.min(70, 26 + steps.length * 6));
     }
   }
+  // one note per activity, in lesson order, filling the columns on the right first
+  acts.slice(0, 10).forEach(st => {
+    const order = [2, 3, 1, 0], f0 = impFit(st.text, 23.5, 52);
+    let c = order.find(i => col[i].y + f0.h <= 97);
+    if (c === undefined){ c = order.reduce((m, i) => col[i].y < col[m].y ? i : m, order[0]); col[c].y = Math.min(col[c].y, Math.max(3, 97 - f0.h)); }
+    const n = makeNote("note"); n.title = st.name.slice(0, 60); n.text = st.text; n.s = f0.s; place(n, c, f0.h);
+  });
+  const free = () => [2, 1, 0, 3].filter(i => col[i]).reduce((m, i) => col[i].y < col[m].y ? i : m, 2 % col.length);
   if ((r.mats.length || r.matsOther.length) && keep("materials")){
-    if (r.mats.length){ const m = makeNote("materials"); m.mats = r.mats.slice(0, 12).map(k => ({ k, l:MAT_NAME[k] })); place(m, 1, 30); }
-    if (r.matsOther.length){ const l = makeNote("list"); l.title = "Also needed"; l.items = r.matsOther.slice(0, 12).map(x => ({ id:uid(), t:x, done:false })); place(l, 1, Math.min(40, 12 + r.matsOther.length * 5)); }
+    if (r.mats.length){ const m = makeNote("materials"); m.mats = r.mats.slice(0, 12).map(k => ({ k, l:MAT_NAME[k] })); place(m, acts.length ? free() : 1, 30); }
+    if (r.matsOther.length){ const l = makeNote("list"); l.title = "Also needed"; l.items = r.matsOther.slice(0, 12).map(x => ({ id:uid(), t:x, done:false })); place(l, acts.length ? free() : 1, Math.min(40, 12 + r.matsOther.length * 5)); }
   }
   if (r.vocab.length && keep("vocab")){
     const f = makeNote("flashcards"); f.title = "Vocabulary"; f.cards = r.vocab.slice(0, 60).map(v => ({ ...newCard(), f:v[0].slice(0, 80), b:v[1].slice(0, 300) }));
-    f.fx = { i:0, flip:false, mode:"study" }; place(f, steps.some(s => s.min) && keep("timed") ? 2 : 2, 40);
+    f.fx = { i:0, flip:false, mode:"study" }; place(f, acts.length ? free() : 2, 40);
   }
   if (!notes.length){ toast("Check at least one part to make the board."); return; }
+  // nothing hangs off the bottom of the board
+  notes.forEach(n => { if (n.y + n.h > 99) n.y = Math.max(1, 99 - n.h); });
   const b = { id:uid(), name, bg:board().bg || "pond", notes };
   if ((r.notes && keep("notes")) || r.period) b.plan = { ...(r.notes && keep("notes") ? { notes:r.notes.slice(0, 2000) } : {}), ...(r.period ? { period:r.period } : {}) };
   state.boards.push(b); state.active = b.id;
   closeImport(); render(); save();
-  track("plan_import_made", { notes:notes.length, steps:steps.length, exact:!!r.exact });
+  track("plan_import_made", { notes:notes.length, steps:steps.length, acts:acts.length, exact:!!r.exact });
   toast(`“${name}” is ready. Look it over and add anything else you like.`);
 }
 $("impWrap").addEventListener("click", e => {
@@ -8798,6 +8954,7 @@ $("impWrap").addEventListener("click", e => {
   if (a === "close") closeImport();
   else if (a === "read"){ const t = $("impText").value; if (!t.trim()){ toast("Paste your plan first, or choose a file."); return; } impRead("text", t, ""); }
   else if (a === "back"){ imp = { step:"pick" }; renderImport(); }
+  else if (a === "choose"){ const el = document.querySelector('input[name="impLesson"]:checked'), i = el ? +el.value : 0; impDone(imp.lessons[i], imp.fname); }
   else if (a === "make") impMake();
 });
 $("impWrap").addEventListener("change", e => {
