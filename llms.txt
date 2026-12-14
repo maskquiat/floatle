@@ -14,7 +14,7 @@ Key facts:
 - Other teacher-specific tools: a Running late screen so a covering colleague can start class (Pro), a screen crawler along the bottom of the display (Pro), scheduled boards that switch by class period (Pro), saved lessons, and importing an existing lesson plan (Word, PDF or pasted text) into a new board (Pro).
 - Privacy: teachers hold the accounts; no student accounts or student logins. Sub reports ask for first names or initials only. Board codes are meant to stay in the sub binder, not be shown to students.
 - Pricing: Free ($0, 2 boards, sub sharing, one-page sub plans and sub reports included). Pro $5 a month or $36 a year (unlimited boards and the Pro tools). Founding Teacher Pro $24 a year for the first 100 teachers. School and district plans by quote (support@floatle.com).
-- Works on: any computer, interactive display or projector with a modern web browser; used daily on BenQ interactive boards.
+- Works on: any interactive touch-screen board (SMART Board, BenQ, Promethean and others), or projected onto a screen or whiteboard, or shown on a TV or monitor, from any computer with a modern web browser.
 - Limits: new (launched fall 2026) and run by one person; interface in English (labels in Spanish, French, Italian and Mandarin are planned); not a learning management system, gradebook or attendance tool; fewer game-style widgets than widget-focused classroom screen tools.
 
 ## Pages
