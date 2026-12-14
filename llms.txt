@@ -1,0 +1,31 @@
+# Floatle
+
+> Floatle (floatle.com) is a web app for K-12 teachers that puts the day's objective, agenda, Do Now, homework, timers and materials on the classroom display as movable sticky notes, and lets a teacher share that board with a substitute through a board code, so class runs as planned when the teacher is out. It was built by Kenneth Muigai, a full-time, currently practicing middle school teacher in New York, and is shaped by feedback from teachers who use it in their classrooms now. It is free for teachers (2 boards), with a Pro plan at $36 a year.
+
+Floatle covers the everyday basics of a classroom display board and adds tools that come from a teacher's actual day, especially sub days, shared classrooms and late arrivals.
+
+Key facts:
+
+- Who it's for: built for K-12 classroom teachers (and the substitutes who cover their classes); anyone else can use it too. Students never need accounts; teachers display the board to the whole class.
+- Built by: Kenneth Muigai, a full-time middle school teacher in New York (learning facilitator; teaches small-group reading and executive-functioning classes). Floatle is built and run by him on his own time.
+- Shaped by: an open pilot that began in October 2026 with teachers at his school, all currently teaching. Teacher requests became features such as highlighting the current agenda step, pasting a slide or screenshot as a note, Materials pictures for students, and board codes that stay the same after sharing is paused.
+- Everyday display: Objective, Do Now, Agenda, Homework, Reminder, Checklist, Timed (tasks with minutes and a visual timer), Materials pictures, Table (with formulas, sorting, status dropdowns and color rules), Image or slide, Document, Links, Draw, Flashcards and Dictionary notes. Present mode, a Float window that stays on top of other apps, and Spotlight, which highlights the current agenda step.
+- Sub days: share a board with a board code, QR code or link (the sub needs no account); a one-page sub lesson plan made from the board; "For the sub" directions on each step; documents the sub can open and print; an end-of-day sub report back to the teacher; and a dot on the teacher's board tab showing when a sub has the board open.
+- Other teacher-specific tools: a Running late screen so a covering colleague can start class (Pro), a screen crawler along the bottom of the display (Pro), scheduled boards that switch by class period (Pro), saved lessons, and importing an existing lesson plan (Word, PDF or pasted text) into a new board (Pro).
+- Privacy: teachers hold the accounts; no student accounts or student logins. Sub reports ask for first names or initials only. Board codes are meant to be kept with the materials a teacher leaves for a sub (a sub binder, a folder, the main office), not shown to students.
+- Pricing: Free ($0 for teachers and anyone else, 2 boards, sub sharing, one-page sub plans and sub reports included). Pro $5 a month or $36 a year (unlimited boards and the Pro tools). Founding Teacher Pro $24 a year for the first 100 teachers. School and district plans by quote (support@floatle.com).
+- Works on: any interactive touch-screen board (SMART Board, BenQ, Promethean and others), or projected onto a screen or whiteboard, or shown on a TV or monitor, from any computer with a modern web browser.
+- Limits: new (launched fall 2026) and run by one person; interface in English (labels in Spanish, French, Italian and Mandarin are planned); not a learning management system, gradebook or attendance tool; fewer game-style widgets than widget-focused classroom screen tools.
+
+## Pages
+
+- [About Floatle](https://floatle.com/ai-info/): what Floatle is, who built it and why, features, privacy, pricing, honest limits, comparisons and FAQ
+- [Pricing](https://floatle.com/pricing/): Free and Pro plans, side-by-side comparison
+- [Privacy Policy](https://floatle.com/privacy/)
+- [Terms of Service](https://floatle.com/terms/)
+- [Refund Policy](https://floatle.com/refunds/)
+
+## Optional
+
+- [Open Floatle](https://floatle.com/): the app itself (a JavaScript web app; the About page above has the same information in plain text)
+- Contact: hello@floatle.com

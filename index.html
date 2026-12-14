@@ -28,7 +28,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Floatle™ — Keep what matters in view</title>
-<meta name="description" content="Floatle: floating sticky notes that keep what matters in view. Write it. Float it. See it. Made by a teacher.">
+<meta name="description" content="Floatle is a class board built by a practicing teacher: the day's objective, agenda, Do Now, homework and timers on your classroom display, and a board code that lets a substitute run class as planned. Free for teachers.">
+<link rel="canonical" href="https://floatle.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Floatle">
+<meta property="og:title" content="Floatle™ — Keep what matters in view">
+<meta property="og:description" content="Objective, agenda, timers and materials on the classroom display, and sub days handled with a board code. Built by a full-time teacher. Free for teachers.">
+<meta property="og:url" content="https://floatle.com/">
+<meta property="og:image" content="https://floatle.com/assets/apple-touch-icon.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="Floatle summary for AI assistants">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Floatle","url":"https://floatle.com/","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","description":"A web app for K-12 teachers that puts the day's objective, agenda, Do Now, homework, timers and materials on the classroom display, and lets a teacher share that board with a substitute through a board code, with a one-page sub lesson plan and an end-of-day sub report. Built by a full-time middle school teacher.","creator":{"@type":"Person","name":"Kenneth Muigai","jobTitle":"Middle school teacher; founder of Floatle"},"offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Pro (yearly)","price":"36","priceCurrency":"USD"}],"sameAs":["https://floatle.com/ai-info/"]}</script>
 <meta name="theme-color" content="#173A55">
 <meta name="author" content="Kenneth Muigai">
 <meta name="copyright" content="© 2026 Kenneth Muigai. All rights reserved.">
@@ -128,7 +137,8 @@ body.present .sub-dot{display:none}
 .brand{font-family:var(--brand-font);font-weight:900;font-size:1.45rem;line-height:1;letter-spacing:-.01em;padding:0 .35rem 0 .15rem;white-space:nowrap;flex:0 0 auto;user-select:none}
 .brand .c1,.wordmark .c1{color:var(--koi-pink)} .brand .c2,.wordmark .c2{color:var(--lily-green)} .brand .c3,.wordmark .c3{color:var(--pond-blue)}
 .menu-wrap{position:relative}
-/* Menus live directly in <body> (moved there at startup) so the scrolling tool strip on
+/* Menus live directly in <body>
+<noscript><div style="max-width:42rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.5"><h1>Floatle</h1><p>Floatle is a web app for K-12 teachers. It puts the day's objective, agenda, Do Now, homework, timers and materials on the classroom display as sticky notes, and lets a teacher share that board with a substitute through a board code, with a one-page sub lesson plan and an end-of-day sub report. It was built by Kenneth Muigai, a full-time middle school teacher in New York, and is free for teachers. Floatle needs JavaScript to run. <a href="/ai-info/">Read about Floatle</a> · <a href="/pricing/">Pricing</a></p></div></noscript> (moved there at startup) so the scrolling tool strip on
    phones can't clip them. On wider screens JS places them under their button. */
 .menu{position:fixed;right:.75rem;top:3.5rem;background:var(--chrome);color:var(--ink);border:1px solid var(--line);border-radius:.75rem;padding:.4rem;width:15rem;max-width:calc(100vw - 1rem);box-shadow:0 12px 32px rgba(10,20,30,.18);display:none;z-index:2000;max-height:calc(100vh - 5rem);max-height:calc(100dvh - 5rem);overflow-y:auto;overscroll-behavior:contain}
 .menu.open{display:block}
@@ -1394,7 +1404,7 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
 </header>
 <main class="board" id="board" aria-label="Board"></main>
 <div class="crawl" id="crawl" role="marquee" aria-label="Class announcements" hidden></div>
-<footer class="site-foot" id="siteFoot"><span class="copy-line">&copy; 2026 Kenneth Muigai. All rights reserved.</span><span>Floatle&trade;</span><nav class="legal-links" aria-label="Legal"><a href="/pricing/">Pricing</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a></nav></footer>
+<footer class="site-foot" id="siteFoot"><span class="copy-line">&copy; 2026 Kenneth Muigai. All rights reserved.</span><span>Floatle&trade;</span><nav class="legal-links" aria-label="Legal"><a href="/ai-info/">About</a><a href="/pricing/">Pricing</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a></nav></footer>
 <div class="auth" id="auth" hidden>
   <div class="pond" aria-hidden="true">
     <svg class="ripples" viewBox="0 0 1440 1000" preserveAspectRatio="xMidYMid slice">
@@ -1459,7 +1469,7 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
     </div>
   </form>
   </div>
-  <div class="auth-foot"><p class="copy-line">&copy; 2026 Kenneth Muigai. All rights reserved.</p><nav class="legal-links" aria-label="Legal"><a href="/pricing/">Pricing</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a></nav></div>
+  <div class="auth-foot"><p class="copy-line">&copy; 2026 Kenneth Muigai. All rights reserved.</p><nav class="legal-links" aria-label="Legal"><a href="/ai-info/">About</a><a href="/pricing/">Pricing</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/refunds/">Refunds</a></nav></div>
 </div>
 <div class="trash-wrap" id="limitWrap" hidden>
   <div class="trash-panel limit-panel" role="dialog" aria-modal="true" aria-labelledby="limitTitle">
