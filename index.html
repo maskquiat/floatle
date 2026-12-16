@@ -1137,14 +1137,14 @@ body.present .bd-chip,body.viewing .bd-chip{display:none}
 .tb-prog svg{width:.9em;height:.9em}
 .tb-prog.all{color:#2E7D4F;opacity:1}
 .tb th.tb-g{font-size:.62em;font-weight:700;opacity:.55;padding:0 .35em;border:0;background:none;text-align:center;display:none;user-select:none;-webkit-user-select:none}
-.kind-table .note-body:focus-within .tb-g{display:table-cell}
+.kind-table .note-body:focus-within:not(:has(.tb-box:focus,.tb-sel:focus)) .tb-g{display:table-cell}
 .tb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;font-size:max(12px,.4em);opacity:0;transition:opacity .15s}
 .kind-table:hover .tb-bar,.kind-table:focus-within .tb-bar{opacity:1}
 .tb-bar .doc-btn{padding:.35em .6em}
 .tb-bar .doc-btn svg{width:1em;height:1em}
 .tb-bar label{display:flex;align-items:center;gap:.3em}
 .tb-tip{display:none;flex-basis:100%;opacity:.72;line-height:1.3}
-.kind-table:focus-within .tb-tip{display:block}
+.kind-table:focus-within:not(:has(.tb-box:focus,.tb-sel:focus)) .tb-tip{display:block}   /* ticking a box isn't editing: no guides, no tip, nothing shifts */
 @media (pointer:coarse){ .tb-bar{opacity:1} }
 
 /* ---------- drawing: Draw notes and drawing right on the board ---------- */
@@ -3043,8 +3043,8 @@ function noteHTML(n, forPip){
           ? `<button class="tool" data-act="fcfull" title="Exit full screen (Esc)" aria-label="Exit full screen">${ICON.shrink}</button>`
           : `<button class="tool" data-act="fcfull" title="Full screen" aria-label="Show flashcards full screen">${ICON.enlarge}</button>`) : ""}
         ${n.kind === "timed" ? `<button class="tool t-timer" data-act="ttimer" title="${n.tp && n.tp.open ? "Hide timer" : "Show timer"}" aria-label="${n.tp && n.tp.open ? "Hide timer" : "Show timer"}">${ICON.clock}</button>` : ""}
-        <button class="tool" data-act="min" title="${n.min?"Expand":"Minimize to a bar"}" aria-label="${n.min?"Expand":"Minimize"}">${n.min?ICON.max:ICON.min}</button>
         <button class="tool t-edit" data-act="delete" title="Delete note" aria-label="Delete note">${ICON.trash}</button>
+        <button class="tool" data-act="min" title="${n.min?"Expand":"Minimize to a bar"}" aria-label="${n.min?"Expand":"Minimize"}">${n.min?ICON.max:ICON.min}</button>
       </div>
     </header>
     <div class="note-body">${body}</div>
@@ -4215,6 +4215,9 @@ function subLaySave(n){
   subLay[n.id] = { x:+n.x.toFixed(2), y:+n.y.toFixed(2), w:+(+n.w).toFixed(2), h:+(+n.h).toFixed(2) };
   try { localStorage.setItem(SUB_LAY_KEY, JSON.stringify(subLay)); } catch(e){}
 }
+// a press on a table checkbox doesn't move focus into the table, so the table never switches to edit mode under your finger
+boardEl.addEventListener("pointerdown", e => { if (e.target.closest(".tb-box")) e.preventDefault(); });
+boardEl.addEventListener("mousedown", e => { if (e.target.closest(".tb-box")) e.preventDefault(); });
 boardEl.addEventListener("pointerdown", e => {
   if (narrow()) return;
   const noteNode = e.target.closest(".note"); if (!noteNode) return;
@@ -7267,6 +7270,7 @@ function tblAct(n, act, btn){
   if (to){ tblLast = { id:n.id, r:to[0], c:to[1] }; tblFocusCell(n, to[0], to[1]); }
 }
 function tblTick(n, btn, inPip){
+  const kb = btn.ownerDocument.activeElement === btn;   // ticked from the keyboard (Space): keep focus on the box so Tab and Space keep working
   const td = btn.closest("td"), T = tblOf(n), r = +td.dataset.r, c = +td.dataset.c, row = T.c[r];
   if (!row || tblBox(row[c]) === null) return;
   row[c] = tblBox(row[c]) ? "[ ]" : "[x]";
@@ -7274,7 +7278,8 @@ function tblTick(n, btn, inPip){
   save();
   const bn = boardEl.querySelector(`.note[data-id="${n.id}"]`);
   if (!inPip || bn) renderNote(n);
-  if (!inPip && !(presenting || frozen) && !viewing) tblFocusCell(n, r, c);
+  // a click or tap just ticks: it doesn't put the table into edit mode (that showed the A B C guides and the tip, pushed the rows down and made you scroll)
+  if (kb && !inPip && !(presenting || frozen) && !viewing) tblFocusCell(n, r, c);
   const { on, all } = tblBoxCount(T);
   if (tblBox(row[c]) && all > 1 && on === all) toast("All " + all + " done!");
 }
