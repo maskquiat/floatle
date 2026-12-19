@@ -858,6 +858,10 @@ body.present .fc-only-edit,.pip .fc-only-edit{display:none !important}
 .mats{flex:1 1 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(4.4em,1fr));grid-auto-rows:min-content;gap:.35em;align-content:start;min-height:0;overflow:auto}
 .mat{position:relative;display:flex;flex-direction:column;align-items:center;gap:.12em;background:#fff;border-radius:.45em;padding:.3em .2em .28em;box-shadow:0 1px 0 rgba(0,0,0,.12);min-width:0}
 .mat img{width:2.7em;height:2.7em;display:block;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.lang-gloss{display:block;font-size:.62em;font-weight:600;line-height:1.15;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;pointer-events:none}
+.mat .lang-gloss{font-size:.4em;text-align:center;white-space:normal}
+.nt-wrap{display:flex;flex-direction:column;min-width:0;flex:0 1 auto}
+.is-min .nt-wrap .lang-gloss{display:none}
 .mat-label{font-weight:700;font-size:.5em;line-height:1.15;text-align:center;overflow-wrap:anywhere;min-width:1em;outline:none;border-radius:.2em;padding:0 .15em}
 .mat-label[contenteditable="true"]:focus,.mat-label[contenteditable="plaintext-only"]:focus{background:rgba(0,0,0,.07)}
 .mat-x{position:absolute;top:.25em;right:.25em;width:1.7em;height:1.7em;font-size:max(10px,.38em);border:0;border-radius:50%;background:rgba(27,37,48,.72);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;opacity:.75}
@@ -1446,6 +1450,23 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 [data-style="dark"] .tv-face{color:#F2F1EE}
 [data-style="dark"] .tv-seg{background:rgba(255,255,255,.12)}
 [data-style="dark"] .tv-seg button{color:#D9CCFF}
+/* Board language window */
+.lg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem;margin:.6rem 0 0}
+.lg-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.1rem;min-height:3.4rem;padding:.5rem .8rem;border:2px solid var(--line);border-radius:14px;background:var(--chrome);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.lg-tile .lg-name{font-weight:800;font-size:1rem}
+.lg-tile small{font-size:.75rem;color:var(--muted);font-weight:600}
+.lg-tile[aria-pressed="true"]{border-color:#4B3A99;background:color-mix(in srgb,#4B3A99 10%,var(--chrome))}
+.lg-tile:disabled{border-style:dashed;opacity:.55;cursor:default}
+.lg-sws{display:flex;flex-direction:column;gap:.7rem;margin:1rem 0 0;padding:.9rem 0 0;border-top:1px solid var(--line)}
+.lg-sw{display:flex;align-items:center;gap:.8rem;cursor:pointer}
+.lg-sw > span{flex:1;display:flex;flex-direction:column}
+.lg-sw small{font-size:.78rem;color:var(--muted)}
+.lg-sw input{width:1.3rem;height:1.3rem;accent-color:#4B3A99;flex:none}
+.lg-sw.dis{opacity:.45;cursor:default}
+.lg-prev{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:1rem 0 0;padding:.7rem .8rem;border-radius:14px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.lg-prev-k{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4B3A99;margin-right:.3rem}
+.lg-chip{display:flex;flex-direction:column;padding:.35rem .7rem;border-radius:10px;background:var(--chrome)}
+.lg-chip small{font-size:.72rem;color:var(--muted)}
 /* Board style window */
 .lk-panel{max-width:620px}
 .lk-sec{margin:1rem 0 0}
@@ -1711,6 +1732,12 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
   <div class="trash-panel lk-panel" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
     <div class="trash-head"><h2 id="lookTitle">Board style</h2><button class="btn" id="lookClose">Done</button></div>
     <div id="lookBody"></div>
+  </div>
+</div>
+<div class="trash-wrap" id="langWrap" hidden>
+  <div class="trash-panel lk-panel" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+    <div class="trash-head"><h2 id="langTitle">Board language</h2><button class="btn" id="langClose">Done</button></div>
+    <div id="langBody"></div>
   </div>
 </div>
 <div class="trash-wrap" id="planWrap" hidden>
@@ -2755,8 +2782,10 @@ function dictBodyHTML(n, forPip){
     res = `<div class="dict-res">
       <div class="dict-head"><span class="dict-word">${esc(d.w)}</span>${d.ph ? `<span class="dict-ph">${esc(d.ph)}</span>` : ""}
         ${d.audio ? `<button class="dict-say" data-act="dsay" title="Hear it" aria-label="Hear how to say ${esc(d.w)}">${ICON.speaker}</button>` : ""}</div>
+      ${d.enOnly ? `<div class="dict-lbl">English meaning</div>` : ""}
       ${d.m.map(m => `<div><div class="dict-pos">${esc(m.pos)}</div><ol class="dict-defs">${m.defs.map(x =>
         `<li>${esc(x.d)}${x.ex ? `<span class="ex">“${esc(x.ex)}”</span>` : ""}</li>`).join("")}</ol></div>`).join("")}
+      ${!d.enOnly && d.en && d.en.length && board().dictEn ? `<div><div class="dict-lbl">In English</div><ol class="dict-defs">${d.en.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${d.syn.length ? `<div><div class="dict-lbl">Synonyms</div>${chips(d.syn, "")}</div>` : ""}
       ${d.ant.length ? `<div><div class="dict-lbl">Antonyms</div>${chips(d.ant, " ant")}</div>` : ""}
     </div>
@@ -2805,6 +2834,7 @@ async function dictLookup(n, raw){
     finally { clearTimeout(t); }
   };
   const q = encodeURIComponent(word);
+  if (langOf()){ await dictLookupLang(n, word, get); return; }
   const [dm, syn, ant, fd] = await Promise.allSettled([
     get(DATAMUSE + "words?sp=" + q + "&md=d&max=1"),
     get(DATAMUSE_URL + "rel_syn=" + q),
@@ -2833,6 +2863,58 @@ async function dictLookup(n, raw){
   fcRedraw(n);
   const inp = boardEl.querySelector(`.note[data-id="${n.id}"] .dict-in`);
   if (inp && document.activeElement === document.body) inp.focus({ preventScroll:true });
+}
+/* On a board set to another language, a Dictionary note looks words up in that language's Wiktionary
+   (es.wiktionary.org, zh.wiktionary.org …) and shows the definitions in that language. The English meaning
+   comes from English Wiktionary's definition service and shows when "Also show the English meaning" is on
+   (b.dictEn), or on its own when the language's Wiktionary has no entry. */
+const WK_SKIP = /etimolog|pronunci|traducci|véase|vease|referencia|información|informacion|forma flexiva|conjugaci|词源|詞源|发音|發音|翻译|翻譯|参考|參考|参见|參見|相关|相關|异体|異體|étymologie|prononciation|traductions|voir aussi|références|etimologia|pronuncia|traduzione|sillabazione|vedi|note|anagram/i;
+const wkClean = el => { el.querySelectorAll("sup, .reference, .mw-editsection, ul, ol, dl, style, .noprint, .mw-ref").forEach(x => x.remove());
+  return (el.textContent || "").replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim().slice(0, 240); };
+function wkParse(html, code){
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const heads = LANGS[code].heads;
+  // the language's section: from its top heading to the next top heading (headings may sit in a div.mw-heading wrapper)
+  const top = [...doc.querySelectorAll("h2")].find(h => heads.some(x => (h.textContent || "").includes(x)));
+  const groups = [];
+  if (top){
+    let node = top.closest(".mw-heading") || top, pos = "", g = null;
+    while ((node = node.nextElementSibling)){
+      const h = node.matches("h2, .mw-heading2") ? node : null; if (h) break;
+      const hd = node.matches("h3, h4, h5, .mw-heading") ? node : null;
+      if (hd){ pos = (hd.textContent || "").replace(/\[.*?\]/g, "").trim(); g = null; continue; }
+      if (!pos || WK_SKIP.test(pos)) continue;
+      const items = node.matches("ol") ? [...node.children].filter(x => x.tagName === "LI")
+        : node.matches("dl") ? [...node.children].filter(x => x.tagName === "DD") : [];
+      items.forEach(li => {
+        const d = wkClean(li.cloneNode(true)); if (!d || d.length < 2) return;
+        if (!g){ g = { pos:pos.replace(/\s*\d+$/, "").toLowerCase(), defs:[] }; groups.push(g); }
+        if (g.defs.length < 3) g.defs.push({ d, ex:"" });
+      });
+    }
+  }
+  return groups.filter(x => x.defs.length).slice(0, 3);
+}
+async function dictLookupLang(n, word, get){
+  const code = langOf(), wk = LANGS[code].wk, q = encodeURIComponent(word);
+  const [loc, en] = await Promise.allSettled([
+    get(`https://${wk}.wiktionary.org/w/api.php?action=parse&page=${q}&prop=text&format=json&formatversion=2&redirects=1&origin=*`, 7000),
+    get("https://en.wiktionary.org/api/rest_v1/page/definition/" + q, 7000)
+  ]);
+  const val = r => r.status === "fulfilled" ? r.value : null;
+  const page = val(loc), m = page && page.parse && page.parse.text ? wkParse(page.parse.text, code) : [];
+  const enList = ((val(en) || {})[code] || []);
+  const enDefs = enList.flatMap(e => (e.definitions || []).map(d => wkClean(new DOMParser().parseFromString(d.definition || "", "text/html").body))).filter(Boolean).slice(0, 3);
+  if (m.length || enDefs.length){
+    n.dict = { w:word, ph:"", audio:"", lang:code, syn:[], ant:[], en:enDefs,
+      m:m.length ? m : [{ pos:(enList[0] && enList[0].partOfSpeech || "").toLowerCase(), defs:enDefs.map(d => ({ d, ex:"" })) }],
+      enOnly:!m.length };
+    save();
+  } else if (loc.status === "rejected" && en.status === "rejected"){
+    dictErr[n.id] = { msg:"Can't reach the dictionary right now. Check the internet connection. If it keeps happening on the school network, ask your tech team to allow wiktionary.org." };
+  } else dictErr[n.id] = { msg:`No definition found for “${word}” in ${LANGS[code].name}. Check the spelling, or try another form of the word.` };
+  dictBusy.delete(n.id);
+  fcRedraw(n);
 }
 function dictToCards(n){
   const d = n.dict; if (!d) return;
@@ -3023,6 +3105,69 @@ const MATS = [
   ["headphones","Headphones"], ["headphone-adapter","Headphone adapter"]
 ];
 const MAT_NAME = Object.fromEntries(MATS);
+
+/* ---------- Board language ----------
+   A board can show Floatle's own words (note titles and Materials picture labels) in the language a world
+   language class is learning. What the teacher types is never translated, and the teacher's menus stay in
+   English. Each list was checked by a teacher of that language (Dec 2026); a language goes live only after
+   its teacher has checked it. b.lang = "es" | "zh"; b.langEn = also show English underneath;
+   b.langNoPy = hide pinyin (pinyin shows by default); b.dictEn = Dictionary notes also show the English meaning. */
+const LANGS = {
+  es:{ name:"Español", live:true, wk:"es", heads:["Español"] },
+  zh:{ name:"中文 (简体)", live:true, wk:"zh", heads:["汉语", "漢語", "中文", "汉字", "漢字"] },
+  fr:{ name:"Français", live:false, wk:"fr", heads:["Français"] },
+  it:{ name:"Italiano", live:false, wk:"it", heads:["Italiano"] }
+};
+// note titles, by note type. [word, pinyin] for Chinese.
+const LANG_TITLES = {
+  es:{ objective:"Objetivo", donow:"Hagan ahora", agenda:"Agenda del día", homework:"Tarea", reminder:"Recordatorio", list:"Lista de verificación",
+    materials:"Materiales", note:"Nota", timed:"Con tiempo limitado", flashcards:"Tarjetas", dictionary:"Diccionario", draw:"Dibujo", table:"Tabla",
+    image:"Imagen", document:"Documento", embed:"Diapositivas o video", links:"Enlaces" },
+  zh:{ objective:["学习目标","xuéxí mùbiāo"], donow:["上课热身","shàngkè rèshēn"], agenda:["今日安排","jīnrì ānpái"], homework:["作业","zuòyè"],
+    reminder:["提醒","tíxǐng"], list:["清单","qīngdān"], materials:["学习用品","xuéxí yòngpǐn"], note:["便签","biànqiān"], timed:["计时","jìshí"],
+    flashcards:["单词卡","dāncí kǎ"], dictionary:["词典","cídiǎn"], draw:["画板","huàbǎn"], table:["表格","biǎogé"], image:["图片","túpiàn"],
+    document:["文档","wéndàng"], embed:["幻灯片或视频","huàndēngpiàn huò shìpín"], links:["链接","liànjiē"] }
+};
+// Materials picture labels, by picture
+const LANG_MATS = {
+  es:{ pencil:"Lápiz", pen:"Bolígrafo", highlighter:"Resaltador", "colored-pencils":"Lápices de colores", markers:"Marcadores",
+    "project-materials":"Materiales para el proyecto", scissors:"Tijeras", glue:"Pegamento", ruler:"Regla", "graph-paper":"Papel cuadriculado",
+    paint:"Pintura", "paint-brush":"Pincel", gloves:"Guantes", notebook:"Cuaderno", folder:"Carpeta", binder:"Carpeta de argollas", planner:"Agenda",
+    textbook:"Libro de texto", "reading-book":"Libro de lectura", handout:"Hoja de trabajo", "index-cards":"Fichas de estudio", calculator:"Calculadora",
+    laptop:"Computadora portátil", tablet:"Tableta", headphones:"Audífonos", "headphone-adapter":"Adaptador para audífonos" },
+  zh:{ pencil:["铅笔","qiānbǐ"], pen:["圆珠笔","yuánzhūbǐ"], highlighter:["荧光笔","yíngguāngbǐ"], "colored-pencils":["彩色铅笔","cǎisè qiānbǐ"],
+    markers:["马克笔","mǎkèbǐ"], "project-materials":["项目材料","xiàngmù cáiliào"], scissors:["剪刀","jiǎndāo"], glue:["胶水","jiāoshuǐ"],
+    ruler:["尺子","chǐzi"], "graph-paper":["方格纸","fānggé zhǐ"], paint:["颜料","yánliào"], "paint-brush":["画笔","huàbǐ"], gloves:["手套","shǒutào"],
+    notebook:["笔记本","bǐjìběn"], folder:["文件夹","wénjiànjiā"], binder:["活页夹","huóyèjiā"], planner:["记事本","jìshìběn"], textbook:["课本","kèběn"],
+    "reading-book":["阅读书","yuèdú shū"], handout:["讲义","jiǎngyì"], "index-cards":["卡片","kǎpiàn"], calculator:["计算器","jìsuànqì"],
+    laptop:["笔记本电脑","bǐjìběn diànnǎo"], tablet:["平板电脑","píngbǎn diànnǎo"], headphones:["耳机","ěrjī"], "headphone-adapter":["耳机转接头","ěrjī zhuǎnjiētóu"] }
+};
+function langOf(b){ b = b || board(); return b && LANGS[b.lang] && LANGS[b.lang].live ? b.lang : ""; }
+// the small line under a translated word: pinyin and/or English
+function langGloss(b, py, en){
+  const parts = [];
+  if (py && !b.langNoPy) parts.push(py);
+  if (b.langEn && en) parts.push(en);
+  return parts.join(" · ");
+}
+// a note's title on this board: { t: text to show, g: small line under it }. Only Floatle's own default title is translated.
+function noteTitleShown(n){
+  const b = board(), L = langOf(b), T = TYPES[n.type];
+  if (!L || !T || n.title !== (T.title || T.label)) return { t:n.title, g:"" };
+  const w = LANG_TITLES[L][n.type]; if (!w) return { t:n.title, g:"" };
+  const [t, py] = Array.isArray(w) ? w : [w, ""];
+  return { t, g:langGloss(b, py, n.title) };
+}
+// a Materials picture's label: the teacher's own label if they typed one, otherwise Floatle's word in the board language
+function matShown(m){
+  // a picture is saved with its English name as the label, so that one still counts as Floatle's word
+  const own = (m.l || "").trim(), en = MAT_NAME[m.k] || "";
+  if (own && own !== en) return { t:own, g:"" };
+  const b = board(), L = langOf(b);
+  const w = L && LANG_MATS[L][m.k]; if (!w) return { t:en, g:"" };
+  const [t, py] = Array.isArray(w) ? w : [w, ""];
+  return { t, g:langGloss(b, py, en) };
+}
 const MAT_ACTS = new Set(["matpick", "mattog", "matdel"]);
 // full address so the pictures also show inside the floating (picture-in-picture) window
 const matSrc = k => new URL("assets/icons/supplies/" + encodeURIComponent(k) + ".svg", location.href).href;
@@ -3046,7 +3191,7 @@ function matsBodyHTML(n, ed, forPip){
   }
   const tiles = mats.map(m => `<div class="mat" data-mat="${m.k}">
       <img src="${matSrc(m.k)}" alt="" draggable="false">
-      <span class="mat-label" contenteditable="${ed}" spellcheck="false" data-ph="${esc(MAT_NAME[m.k])}">${esc(matLabel(m))}</span>
+      <span class="mat-label" contenteditable="${ed}" spellcheck="false" data-ph="${esc(MAT_NAME[m.k])}">${esc(matShown(m).t)}</span>${matShown(m).g ? `<span class="lang-gloss" aria-hidden="true">${esc(matShown(m).g)}</span>` : ""}
       ${editing ? `<button class="mat-x" data-act="matdel" title="Remove" aria-label="Remove ${esc(matLabel(m))}">${ICON.x}</button>` : ""}
     </div>`).join("");
   return `<div class="mats" role="list">${tiles}</div>`
@@ -3254,7 +3399,9 @@ function noteHTML(n, forPip){
     : `<div class="note-text rich${n.ps ? " ps" : ""}" contenteditable="${forPip ? "false" : richEditableAttr()}"${n.ls ? ` style="line-height:${+n.ls}"` : ""} data-ph="${esc(PH[n.type]||"Type here")}">${richBody(n)}</div>`;
   const img = n.kind === "image";
   return `<header class="note-head">${ICON.grip}<img class="koi-tag" src="${KOI_TAG}" alt="" aria-hidden="true" draggable="false">
-      <h2 class="note-title" contenteditable="${ed}" spellcheck="false">${esc(n.title)}</h2>
+      ${(() => { const T = noteTitleShown(n); return T.g
+        ? `<div class="nt-wrap"><h2 class="note-title" contenteditable="${ed}" spellcheck="false">${esc(T.t)}</h2><span class="lang-gloss" aria-hidden="true">${esc(T.g)}</span></div>`
+        : `<h2 class="note-title" contenteditable="${ed}" spellcheck="false">${esc(T.t)}</h2>`; })()}
       <span class="preview">${esc(firstLine(n))}</span>
       <span class="spacer"></span>
       <div class="tools">
@@ -3523,6 +3670,7 @@ function renderSettings(){
     <div class="bg-row">${Object.keys(BGS).map(k => `<button data-bg="${k}" aria-pressed="${b.bg===k && !showOf(b) && !b.backdrop}" title="${BGS[k]}" aria-label="${BGS[k]}" style="background:${BG_SWATCH[k]}"></button>`).join("")}</div>
     ${setItem("bg", "More backgrounds", { cls:"c-bg", hint:bgNote ? "Now: " + bgNote : "" })}
     ${setItem("style", "Board style", { cls:"c-bg", hint:"Now: " + LOOKS[styleOf(b)].name + (b.style ? "" : " (my default)") + " &middot; Feel: " + feelOf() })}
+    ${setItem("lang", "Board language", { cls:"c-bg", hint:"Now: " + (langOf(b) ? LANGS[langOf(b)].name + (b.langEn ? " &middot; English underneath" : "") : "English") })}
     ${setItem("dup", "Duplicate")}
     ${setItem("expand", "Expand all notes")}
     ${setItem("collapse", "Minimize all notes")}
@@ -3656,6 +3804,7 @@ document.addEventListener("keydown", e => {
     if (!$("lateWrap").hidden){ closeLate(); return; }
     if (!$("bgWrap").hidden){ closeBg(); return; }
     if (!$("lookWrap").hidden){ closeLook(); return; }
+    if (!$("langWrap").hidden){ closeLang(); return; }
     if (!$("lessonWrap").hidden){ closeLessons(); return; }
     if (!$("planWrap").hidden){ closePlan(); return; }
     if (!$("lpSide").hidden){ closeLpSide(); $("planBtn").focus(); return; }
@@ -3759,6 +3908,7 @@ $("setMenu").addEventListener("click", e => {
   if (act === "plan"){ toggleMenu($("setBtn"), $("setMenu"), false); openPlan(); return; }
   if (act === "bg"){ toggleMenu($("setBtn"), $("setMenu"), false); openBg(b.backdrop ? "slides" : null); return; }
   if (act === "style"){ toggleMenu($("setBtn"), $("setMenu"), false); openLook(); return; }
+  if (act === "lang"){ toggleMenu($("setBtn"), $("setMenu"), false); openLang(); return; }
   if (act === "inkclear"){ toggleMenu($("setBtn"), $("setMenu"), false); b.ink = []; save(); renderInkLayer(); toast("Drawing cleared from " + b.name + ".", undo); return; }
   if (act === "share"){ toggleMenu($("setBtn"), $("setMenu"), false); openShare(); return; }
   if (act === "sched"){ toggleMenu($("setBtn"), $("setMenu"), false); openSched(); return; }
@@ -4649,7 +4799,7 @@ let imgTarget = null;                      // an empty Image note the next paste
 let pickTarget = null;                     // the note "Choose an image" was clicked in
 
 function modalOpen(){
-  return !$("auth").hidden || !$("trashWrap").hidden || !$("shareWrap").hidden || !$("leaveWrap").hidden || !$("repWrap").hidden || !$("imgView").hidden || !$("schedWrap").hidden || !$("crawlWrap").hidden || !$("lateWrap").hidden || !$("bgWrap").hidden || !$("lookWrap").hidden || !$("lessonWrap").hidden || !$("planWrap").hidden;
+  return !$("auth").hidden || !$("trashWrap").hidden || !$("shareWrap").hidden || !$("leaveWrap").hidden || !$("repWrap").hidden || !$("imgView").hidden || !$("schedWrap").hidden || !$("crawlWrap").hidden || !$("lateWrap").hidden || !$("bgWrap").hidden || !$("lookWrap").hidden || !$("langWrap").hidden || !$("lessonWrap").hidden || !$("planWrap").hidden;
 }
 function imageBodyHTML(n, forPip){
   const tapZoom = !forPip && ((presenting || frozen) || viewing);
@@ -10105,7 +10255,54 @@ $("lookWrap").addEventListener("change", e => {
   state.boost = e.target.checked; persist(); render(); renderPip(); renderLook();
   track("projector_boost_set", { on:state.boost });
 });
+SET_ICON.lang = '<path d="M4 5h8M8 3v2M5.5 5c.8 3 3 5.5 5.5 6.5M10.5 5c-.8 3-3 5.5-5.5 6.5"/><path d="M12.5 21l4-10 4 10M14 17.5h5"/>';
 SET_ICON.style = '<rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><path d="M14 17.5c0-2 1.6-3.5 3.5-3.5S21 15.5 21 17.5 19.4 20 17.5 20 14 19.5 14 17.5z"/>';
+
+/* ---------- Board language window ---------- */
+function langTile(k, on){
+  const L = LANGS[k];
+  return `<button type="button" class="lg-tile" data-lg="lang" data-k="${k}" aria-pressed="${on}"${L && !L.live ? " disabled" : ""}>
+    <span class="lg-name">${k ? esc(L.name) : "English"}</span>${!k ? `<small>Default</small>` : L.live ? "" : `<small>Coming soon</small>`}</button>`;
+}
+function renderLang(){
+  const b = board(), L = langOf(b);
+  const sw = (key, label, hint, on, dis) => `<label class="lg-sw${dis ? " dis" : ""}"><span><b>${label}</b><small>${hint}</small></span>
+    <input type="checkbox" data-lg="${key}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}></label>`;
+  const sample = ["homework", "donow"].map(t => { const w = L && LANG_TITLES[L][t], [x, py] = Array.isArray(w) ? w : [w, ""];
+    return `<span class="lg-chip"><b>${esc(w ? x : TYPES[t].title || TYPES[t].label)}</b>${w && langGloss(b, py, TYPES[t].title || TYPES[t].label) ? `<small>${esc(langGloss(b, py, TYPES[t].title || TYPES[t].label))}</small>` : ""}</span>`; });
+  const mw = L && LANG_MATS[L].pencil, [mx, mpy] = Array.isArray(mw) ? mw : [mw, ""];
+  sample.push(`<span class="lg-chip"><b>${esc(mw ? mx : "Pencil")}</b>${mw && langGloss(b, mpy, "Pencil") ? `<small>${esc(langGloss(b, mpy, "Pencil"))}</small>` : ""}</span>`);
+  $("langBody").innerHTML = `
+    <p class="trash-sub">For ${esc(b.name)}. Changes the words Floatle puts on the board: note names and picture labels. What you type is never changed.</p>
+    <div class="lg-tiles">${langTile("", !L)}${Object.keys(LANGS).map(k => langTile(k, L === k)).join("")}</div>
+    <div class="lg-sws">
+      ${sw("en", "Show English underneath", "Small English words under each label. Good for novice levels.", !!b.langEn, !L)}
+      ${sw("py", "Show pinyin", "Only for Chinese boards.", L === "zh" && !b.langNoPy, L !== "zh")}
+      ${sw("dict", L ? "Dictionary notes: definitions in " + esc(LANGS[L].name) : "Dictionary notes", L ? "Also show the English meaning" : "Pick a language to look words up in it.", !!b.dictEn, !L)}
+    </div>
+    <div class="lg-prev"><span class="lg-prev-k">Preview</span>${sample.join("")}</div>`;
+}
+function openLang(){ renderLang(); $("langWrap").hidden = false; setTimeout(() => $("langClose").focus(), 30); track("board_language_opened", {}); }
+function closeLang(){ $("langWrap").hidden = true; renderSettings(); }
+$("langClose").addEventListener("click", closeLang);
+$("langWrap").addEventListener("click", e => {
+  if (e.target === $("langWrap")){ closeLang(); return; }
+  const t = e.target.closest("button[data-lg]"); if (!t || t.disabled) return;
+  if (frozen){ frozenToast(); return; }
+  const b = board(), k = t.dataset.k;
+  if (k && LANGS[k] && LANGS[k].live) b.lang = k; else delete b.lang;
+  save(); render(); renderPip(); renderLang();
+  track("board_language_set", { lang:k || "en" });
+});
+$("langWrap").addEventListener("change", e => {
+  const key = e.target.dataset.lg; if (!key) return;
+  if (frozen){ frozenToast(); renderLang(); return; }
+  const b = board(), on = e.target.checked;
+  if (key === "en"){ if (on) b.langEn = true; else delete b.langEn; }
+  else if (key === "py"){ if (on) delete b.langNoPy; else b.langNoPy = true; }
+  else if (key === "dict"){ if (on) b.dictEn = true; else delete b.dictEn; }
+  save(); render(); renderPip(); renderLang();
+});
 
 var CRAWL_READY = true;
 
