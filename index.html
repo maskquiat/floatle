@@ -1425,9 +1425,14 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 .tv-seg button[aria-pressed="true"]{background:#4B3A99;color:#fff}
 /* Clock and Countdown: the same sizes as the old pop-out timer, scaled with the note's A-/A+ */
 .note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column}
-.tv-face{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.55em;text-align:center;color:#1B2530;font-size:.56em;padding-bottom:.3em}
+.tv-face{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.5em;text-align:center;color:#1B2530;font-size:.56em;padding-bottom:.3em}
 .tv-top{display:flex;flex-direction:column;align-items:center;gap:.05em;max-width:100%}
-.tv-face .tp-dial{width:min(15em,100%);height:auto;max-width:100%;margin:0 auto;flex:0 0 auto}
+.tv-face .tp-dial{flex:1 1 0;min-height:11em;max-height:26em;width:auto;height:auto;max-width:100%;aspect-ratio:1;margin:0 auto}
+.tv-more{font-size:.85em;color:#4B3A99}
+.tv-more summary{cursor:pointer;font-weight:700;list-style:none;padding:.2em .6em;border-radius:999px}
+.tv-more summary::-webkit-details-marker{display:none}
+.tv-more summary:hover{background:rgba(255,255,255,.5)}
+.tv-more[open] summary{margin-bottom:.2em}
 .tv-face .tp-big{margin:.1em 0 0}
 .tv-face .tp-bar{width:100%}
 .tv-face .tp-next{width:100%;max-width:30em;text-align:left}
@@ -2360,12 +2365,12 @@ function timedFaceHTML(n){
     </div>`}
     ${nx && !I.allDone ? `<div class="tp-next"><small>Up next</small><b class="lv-next"></b><span>${nx.min} min</span></div>` : ""}
     ${I.allDone ? `<button type="button" class="tv-again" data-act="treset">Start over</button>` : ""}
-    <div class="tp-links tm-edit">
+    <details class="tv-more tm-edit"><summary>Timer settings</summary><div class="tp-links">
       ${clock ? `<button data-act="pnum">${n.tp && n.tp.numbers === false ? "Show numbers" : "Hide numbers"}</button><button data-act="panchor">${n.tp && n.tp.anchor === "twelve" ? "Show on the clock" : "Start dial at 12"}</button>` : ""}
       <button data-act="psound">${n.tp && n.tp.sound === false ? "Sound: off" : "Sound: on"}</button>
       ${I.t ? `<button data-act="trestart">Restart task</button>` : ""}
       <button data-act="treset" title="Go back to the first task and clear every time">Start over (all tasks)</button>
-    </div>
+    </div></details>
   </div>`;
 }
 // List and the timer views each keep their own note height (n.hl, n.ht), so going back to List restores it
@@ -3565,19 +3570,22 @@ function fitBox(){
   const ar = +board().ar; if (!(ar > 0.5 && ar < 5)) return null;
   const W = boardEl.clientWidth, H = boardEl.clientHeight; if (!W || !H) return null;
   if (Math.abs(W / H - ar) / ar < 0.02) return null;   // already the same shape
-  let sw = W, sh = W / ar; if (sh > H){ sh = H; sw = H * ar; }
-  return { sx:(W - sw) / 2, sy:(H - sh) / 2, sw, sh };
+  // a wider screen than the edit board: notes spread across the full width, text sized to fit the height
+  if (W / H > ar) return { sx:0, sy:0, sw:W, sh:H, u:H * ar / 100 };
+  // a taller screen: same shape as edit mode, centered, with a band above and below
+  const sh = W / ar;
+  return { sx:0, sy:(H - sh) / 2, sw:W, sh, u:W / 100 };
 }
 // sets the stage and the type size; true when fitting turned on or off (the notes need redrawing)
 function updFit(){
   const W = boardEl.clientWidth || window.innerWidth, H = boardEl.clientHeight;
-  if (state && !presenting && !viewing && !narrow() && W > 300 && H > 200) board().ar = Math.round(W / H * 1000) / 1000;
+  if (state && !presenting && !viewing && !narrow() && W >= 900 && H > 300) board().ar = Math.round(W / H * 1000) / 1000;
   const F = fitBox(), st = boardEl.style;
   if (F){
     st.setProperty("--sx", F.sx.toFixed(1) + "px"); st.setProperty("--sy", F.sy.toFixed(1) + "px");
     st.setProperty("--sw", F.sw.toFixed(1) + "px"); st.setProperty("--sh", F.sh.toFixed(1) + "px");
   } else ["--sx", "--sy", "--sw", "--sh"].forEach(k => st.removeProperty(k));
-  st.setProperty("--u", narrow() ? "8px" : ((F ? F.sw : W) / 100) + "px");
+  st.setProperty("--u", narrow() ? "8px" : ((F ? F.u * 100 : W) / 100) + "px");
   const changed = !!F !== fitWas; fitWas = !!F;
   return changed;
 }
