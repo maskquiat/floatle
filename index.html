@@ -1381,6 +1381,43 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
   .check{transition:transform .15s}
 }
 
+
+[data-style="dark"] .note{--ink-note:#F2F1EE;background:color-mix(in srgb,var(--paper) 13%,#0B0B0B);color:#F2F1EE;border:1px solid color-mix(in srgb,var(--paper) 55%,#000);border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 14px 34px -10px rgba(0,0,0,.8)}
+[data-style="dark"] .note-head{border-bottom:1px solid color-mix(in srgb,var(--paper) 35%,transparent)}
+[data-style="dark"] .note-title{color:var(--paper)}
+[data-style="dark"] .note-title[contenteditable]:not([contenteditable="false"]):focus{background:rgba(255,255,255,.1)}
+[data-style="dark"] .check{border-color:rgba(255,255,255,.7)}
+[data-style="dark"] .resize{border-bottom-right-radius:13px;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.3) 50%)}
+[data-style="dark"] .spot-on .list li.sp-cur,[data-style="dark"] .spot-on .trow.is-cur{background:#1E1E1E}
+[data-style="dark"] .tb td{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.28)}
+[data-style="dark"] .tb .tb-cell[contenteditable]:focus{background:#1E1E1E;box-shadow:inset 0 0 0 2px var(--paper)}
+[data-style="dark"] .mat{background:#1E1E1E;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+[data-style="dark"] .tools button,[data-style="dark"] .note-head svg{color:#F2F1EE}
+[data-style="dark"] .tm-now,[data-style="dark"] .trow.is-cur{background:rgba(255,255,255,.1)}
+[data-style="dark"] .trow.is-cur{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--paper) 70%,transparent)}
+[data-style="dark"] .tm-step{background:rgba(255,255,255,.18);color:#F2F1EE}
+[data-style="dark"] .tm-add{border-color:rgba(255,255,255,.3)}
+[data-style="dark"] .sp-bar button:not(.go){background:rgba(255,255,255,.12);color:#F2F1EE;border-color:rgba(255,255,255,.3)}
+
+/* Backgrounds made for a style. Some move gently (Liquid lagoon, Glow, Color mesh); the motion stops
+   for Feel: Calm and when the device asks for reduced motion. */
+@keyframes lkMorph{0%,100%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%}50%{border-radius:60% 40% 35% 65%/55% 62% 38% 45%}}
+@keyframes lkDriftA{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-6vw,5vh) scale(1.08)}}
+@keyframes lkDriftB{0%{transform:translate(0,0) scale(1)}100%{transform:translate(5vw,-4vh) scale(.94)}}
+@keyframes lkMesh{0%{transform:translate(-4%,-3%) rotate(0deg)}100%{transform:translate(4%,3%) rotate(8deg)}}
+.board.bg-amb-lagoon::before,.board.bg-amb-lagoon::after,.board.bg-amb-glow::before,.board.bg-amb-glow::after,.board.bg-amb-mesh::before{content:"";position:absolute;z-index:-1;pointer-events:none}
+.board.bg-amb-lagoon::before{width:44vmin;height:42vmin;right:9%;top:8%;background:linear-gradient(135deg,#FF9E6B,#FF4F8B);opacity:.85;border-radius:42% 58% 63% 37%/45% 40% 60% 55%;animation:lkMorph 14s ease-in-out infinite,lkDriftA 28s ease-in-out infinite alternate}
+.board.bg-amb-lagoon::after{width:30vmin;height:30vmin;left:6%;bottom:8%;border-radius:50%;background:#5FE0C8;opacity:.5;animation:lkDriftB 24s ease-in-out infinite alternate}
+.board.bg-amb-glow::before{width:46vmin;height:46vmin;left:-6%;top:-10%;border-radius:50%;background:#FF7A3D;opacity:.75;filter:blur(60px);animation:lkDriftA 30s ease-in-out infinite alternate}
+.board.bg-amb-glow::after{width:42vmin;height:42vmin;right:-4%;top:30%;border-radius:50%;background:#2FB3A8;opacity:.7;filter:blur(60px);animation:lkDriftB 26s ease-in-out infinite alternate}
+.board.bg-amb-mesh::before{inset:-20%;background:radial-gradient(at 30% 30%,rgba(255,197,107,.55) 0,transparent 30%),radial-gradient(at 70% 60%,rgba(255,95,162,.4) 0,transparent 30%);animation:lkMesh 32s ease-in-out infinite alternate}
+body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{animation:none !important}
+@media (prefers-reduced-motion:reduce){.board::before,.board::after{animation:none !important}}
+.lk-bgs{display:flex;flex-wrap:wrap;gap:.5rem}
+.lk-bg{display:flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.3rem .7rem .3rem .3rem;border:2px solid var(--line);border-radius:999px;background:var(--chrome);color:var(--ink);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.lk-bg[aria-pressed="true"]{border-color:#EA580C}
+.lk-bg i{width:2rem;height:2rem;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.lk-bg small{font-weight:500;color:var(--muted)}
 /* Board style window */
 .lk-panel{max-width:620px}
 .lk-sec{margin:1rem 0 0}
@@ -1392,7 +1429,7 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
 .lk-tile[aria-pressed="true"]{border-color:#EA580C;box-shadow:0 0 0 2px rgba(234,88,12,.25)}
 .lk-prev{position:relative;height:58px;border-radius:8px;display:grid;place-items:center;overflow:hidden}
 .lk-prev .note{position:static;width:64px;min-width:0;height:30px;min-height:0;display:block}
-.lk-row{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.85rem;font-weight:600}
+.lk-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.3rem;font-size:.85rem;font-weight:600}
 .lk-row span:first-child{min-width:0;line-height:1.2}
 .lk-tag{flex:0 0 auto;font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#FFEDD5;color:#9A3412}
 .lk-tag.free{background:#DCFCE7;color:#166534}
@@ -8207,8 +8244,17 @@ const BG_GRADS = {
   aurora:["Aurora","linear-gradient(135deg,#0F2027 0%,#1F5E5B 50%,#6FBF92 100%)",false],
   dusk:["Dusk","linear-gradient(180deg,#2D2A5A 0%,#7A4A86 55%,#E58C6E 100%)",false],
   forest:["Deep forest","linear-gradient(160deg,#2F6B4F 0%,#173A2B 100%)",false],
-  charcoal:["Charcoal","radial-gradient(ellipse at 50% 40%,#3A4552 0%,#161C22 100%)",false]
+  charcoal:["Charcoal","radial-gradient(ellipse at 50% 40%,#3A4552 0%,#161C22 100%)",false],
+  // made to pair with the board styles (Settings > Board style); lagoon, glow and mesh move gently
+  lagoon:["Liquid lagoon","linear-gradient(160deg,#1B4F72 0%,#2A8A8A 45%,#F08A4B 100%)",false],
+  glow:["Glow","radial-gradient(circle at 15% 20%,#FF7A3D 0,transparent 40%),radial-gradient(circle at 85% 45%,#2FB3A8 0,transparent 40%),radial-gradient(circle at 40% 100%,#E05297 0,transparent 45%),#0D2436",false],
+  mesh:["Color mesh","radial-gradient(at 12% 18%,#FF8A4C 0,transparent 50%),radial-gradient(at 85% 10%,#FF5FA2 0,transparent 45%),radial-gradient(at 70% 88%,#2FD3C0 0,transparent 50%),radial-gradient(at 20% 92%,#6A5CFF 0,transparent 55%),radial-gradient(at 50% 50%,#FFC56B 0,transparent 35%),#3B1D5E",false],
+  clay:["Soft lilac","linear-gradient(160deg,#F1ECFD 0%,#DCD2F8 100%)",true],
+  cream:["Cream dots","radial-gradient(rgba(0,0,0,.14) 1.6px,transparent 1.8px) 0 0/24px 24px,#FDF3D8",true],
+  oled:["Pure black","radial-gradient(ellipse at 50% 30%,#161616 0%,#000 70%)",false],
+  midnight:["Midnight","linear-gradient(180deg,#0B1020 0%,#000 100%)",false]
 };
+const BG_AMB = { lagoon:"bg-amb-lagoon", glow:"bg-amb-glow", mesh:"bg-amb-mesh" };   // backgrounds with gentle motion
 const BG_COLORS = ["#1E2A35","#173A55","#23392F","#3B2F4A","#5A2E2E","#4A4F55","#F1F3F4","#FFF8E7","#FDE2E4","#E3F2FD","#E8F5E9","#F3E5F5"];
 const SHOW_EVERY = [[60,"Every minute"],[300,"Every 5 minutes"],[900,"Every 15 minutes"],[3600,"Every hour"]];
 const bgFile = k => new URL("assets/" + encodeURIComponent(k) + ".svg", location.href).href;   // the scene artwork in assets/ (the drawn copy shows if a file is missing)
@@ -8221,7 +8267,7 @@ function bgInfo(v){
   if (BGS[v]) return { cls:"bg-" + v, light:v === "white" || v === "cork", name:BGS[v], sw:BG_SWATCH[v] };
   const k = v.slice(0, 2), x = v.slice(2);
   if (k === "c:" && /^#[0-9a-f]{6}$/i.test(x)) return { css:x, light:lum(x) > 0.55, name:"Color " + x.toUpperCase(), sw:x };
-  if (k === "g:" && BG_GRADS[x]) return { css:BG_GRADS[x][1], light:BG_GRADS[x][2], name:BG_GRADS[x][0] };
+  if (k === "g:" && BG_GRADS[x]) return { css:BG_GRADS[x][1], light:BG_GRADS[x][2], name:BG_GRADS[x][0], cls:BG_AMB[x] };
   if (k === "p:"){
     const L = BG_LIB.find(s => s[0] === x);
     if (L) return { css:`url("${L[5] || bgFile(L[0])}") center/cover no-repeat, ${sceneURL(L[0])} center/cover no-repeat ${L[4]}`, light:L[3], name:L[1], sw:L[4] };
@@ -9788,11 +9834,21 @@ function ftMode(){ document.body.classList.toggle("ft-general", state.classroom 
 const LOOKS = {
   koi:    { name:"Koi Pond", pro:false, bg:"#1F5470" },
   neu:    { name:"Neubrutalism", pro:false, bg:"#FDF3D8" },
+  dark:   { name:"Dark", pro:true, bg:"radial-gradient(ellipse at 50% 30%,#222 0%,#000 75%)" },
   glass:  { name:"Glass", pro:true, bg:"radial-gradient(at 15% 20%,#FF7A3D 0,transparent 55%),radial-gradient(at 85% 45%,#2FB3A8 0,transparent 55%),radial-gradient(at 40% 100%,#E05297 0,transparent 55%),#0D2436" },
   clay:   { name:"Clay", pro:true, bg:"#ECE6FB" },
   liquid: { name:"Liquid Glass", pro:true, bg:"linear-gradient(160deg,#1B4F72 0%,#2A8A8A 50%,#F08A4B 100%)" },
   mesh:   { name:"Gradient Mesh", pro:true, bg:"radial-gradient(at 12% 18%,#FF8A4C 0,transparent 50%),radial-gradient(at 85% 10%,#FF5FA2 0,transparent 45%),radial-gradient(at 70% 90%,#2FD3C0 0,transparent 50%),radial-gradient(at 20% 90%,#6A5CFF 0,transparent 55%),#3B1D5E" }
 };
+// backgrounds that pair with each style (first = the one suggested when the style is picked)
+const LOOK_BGS = { koi:["pond","g:ocean"], neu:["g:cream","c:#FFE66B","c:#B9A6FF"], dark:["g:oled","g:midnight","c:#1E2A35"],
+  glass:["g:glow","g:dusk","g:aurora"], clay:["g:clay","g:lavender","g:peach"], liquid:["g:lagoon","g:ocean","g:dusk"], mesh:["g:mesh","g:sunrise","g:dusk"] };
+function lookBgSuggest(k){
+  const b = board(), list = LOOK_BGS[k] || [];
+  if (!list.length || list.includes(b.bg) || b.backdrop) return;
+  const v = list[0];
+  toast(LOOKS[k].name + " looks best on " + bgInfo(v).name + ".", () => { setBg(v); if (!$("lookWrap").hidden) renderLook(); }, "Use it");
+}
 const FEELS = { calm:"No motion. Best when students are easily distracted.", lively:"Small pops and lifts when you check things off or move notes.", playful:"Squishy, bouncy controls. Notes wobble when you touch them." };
 let lookPreview = "";       // a Pro style a free teacher is trying on (never saved)
 let popItem = "";           // the agenda item just checked, so only its checkbox animates
@@ -9829,6 +9885,9 @@ function renderLook(){
           <span class="lk-row"><span>My default (${esc(LOOKS[def].name)})</span></span></button>
         ${Object.keys(LOOKS).map(k => lookTile(k, shown === k, "board")).join("")}
       </div>
+      <h3 style="margin-top:.9rem">Backgrounds that go with ${esc(LOOKS[styleOf(b)].name)}</h3>
+      <div class="lk-bgs">${(LOOK_BGS[styleOf(b)] || []).map(v => { const I = bgInfo(v), moves = /^g:/.test(v) && BG_AMB[v.slice(2)];
+        return `<button type="button" class="lk-bg" data-lk="bg" data-k="${esc(v)}" aria-pressed="${b.bg === v && !b.backdrop}"><i style="background:${I.css || I.sw}"></i><span>${esc(I.name)}${moves ? ` <small>moves gently</small>` : ""}</span></button>`; }).join("")}</div>
       ${lookPreview ? `<div class="lk-preview-note">You're previewing ${esc(LOOKS[lookPreview].name)} on this board. Pro styles come with Floatle Pro. <a href="/pricing/" target="_blank" rel="noopener">See Pro</a></div>` : ""}
     </section>
     <section class="lk-sec"><h3>My default style</h3>
@@ -9853,17 +9912,21 @@ $("lookWrap").addEventListener("click", e => {
   const k = t.dataset.k, b = board();
   if (t.dataset.lk === "board"){
     if (k && LOOKS[k].pro && !isPro()){
-      lookPreview = k; renderBoard(); renderLook(); renderPip();
+      lookPreview = k; renderBoard(); renderLook(); renderPip(); lookBgSuggest(k);
       track("upgrade_prompt_shown", { reason:"Board style preview", style:k }); return;
     }
     lookPreview = "";
     if (k) b.style = k; else delete b.style;
-    save(); render(); renderPip(); renderLook();
+    save(); render(); renderPip(); renderLook(); lookBgSuggest(styleOf(b));
     track("board_style_set", { level:"board", style:k || "default" });
   } else if (t.dataset.lk === "def"){
     if (LOOKS[k].pro && !isPro()){ proToast("Pro styles"); return; }
     state.style = k; persist(); render(); renderPip(); renderLook();
     track("board_style_set", { level:"default", style:k });
+  } else if (t.dataset.lk === "bg"){
+    if (frozen){ frozenToast(); return; }
+    setBg(k); renderLook();
+    track("board_style_bg_set", { bg:k });
   } else if (t.dataset.lk === "feel"){
     state.feel = k; persist(); applyLook(b); renderLook();
     track("board_feel_set", { feel:k });
