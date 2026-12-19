@@ -270,6 +270,21 @@ body.viewing .kind-cards:not(.is-min) .resize{display:block}
 @media (max-width:700px){ .note.fc-full{position:fixed !important;left:2vw !important;top:2vh !important;width:96vw !important;height:96vh !important} }
 body.present .note-title,body.present .note-text,body.present .item-text{cursor:inherit}
 .exit-present{display:none}
+/* full screen layout switch (Present, teacher only) */
+.fl-bar{display:none;align-items:center;gap:.5rem}
+body.present:not(.viewing) .fl-bar{display:flex}
+@media (max-width:700px){ body.present .fl-bar{display:none !important} }
+.fl-k{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fl-seg{display:flex;background:color-mix(in srgb,var(--line) 55%,transparent);border-radius:999px;padding:3px}
+.fl-seg button{border:0;background:none;font:inherit;font-size:.8rem;font-weight:800;color:#4B3A99;padding:.35rem .8rem;border-radius:999px;cursor:pointer;white-space:nowrap}
+.fl-seg button[aria-pressed="true"]{background:#4B3A99;color:#FFFFFF}
+[data-style="dark"] .fl-seg button:not([aria-pressed="true"]){color:#C9C2F5}
+.fl-reset{font-size:.8rem;padding:.35rem .8rem}
+/* while dragging in full screen: the edge notes stay inside, and alignment guides */
+.fl-safe{position:absolute;border:1.5px dashed rgba(75,58,153,.5);border-radius:24px;pointer-events:none;z-index:99998}
+.fl-guide{position:absolute;pointer-events:none;z-index:99999;display:none}
+.fl-guide.v{top:0;bottom:0;width:0;border-left:2px dashed #E0457B}
+.fl-guide.h{left:0;right:0;height:0;border-top:2px dashed #E0457B}
 body.present .exit-present{display:inline-flex}
 
 /* ---------- undo / redo buttons ---------- */
@@ -1545,6 +1560,7 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
     </button>
     <div class="menu" id="setMenu" role="menu"></div>
   </div>
+  <div class="fl-bar" id="flBar"></div>
   <button class="btn exit-present" id="exitBtn">Edit board</button>
   </div>
 </header>
@@ -3452,7 +3468,8 @@ function noteEl(n, forPip){
   const full = !forPip && n.kind === "cards" && fcFull.has(n.id) && !n.min;
   el.className = "note kind-" + (n.kind || "text") + (n.min ? " is-min" : "") + (full ? " fc-full" : "") + spotClass(n);
   el.dataset.id = n.id;
-  el.style.cssText = `${forPip ? `left:${n.x}%;top:${n.y}%;width:${n.w}%;` : posCSS(onX(n), onY(n), n.w)}${n.kind === "table" ? `height:auto;max-height:${forPip ? n.h + "%" : hCSS(n.h)}` : `height:${forPip ? n.h + "%" : hCSS(n.h)}`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
+  const P = !forPip && FL && FL.pos[n.id], hh = P ? P.h : n.h;
+  el.style.cssText = `${forPip ? `left:${n.x}%;top:${n.y}%;width:${n.w}%;` : P ? posCSS(P.x, P.y, P.w) : posCSS(onX(n), onY(n), n.w)}${n.kind === "table" ? `height:auto;max-height:${hh}%` : `height:${hh}%`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
   if (spotOn(n)) el.style.setProperty("--sp-dim", String(SP_DIM[n.spot.dim] || SP_DIM.m));
   if (spotTimer(n)) el.dataset.spLink = n.spot.link;
   el.setAttribute("aria-label", n.title || "Note");
@@ -3547,6 +3564,7 @@ function renderBoard(){
   boardEl.className = "board";
   applyLook(b);
   updFit();
+  renderFlBar();
   paintBg(false);
   // Embedded videos and slides (in notes, or filling the board) keep playing while the board redraws:
   // their elements stay where they are and only their title bars are rebuilt. Everything else is redrawn.
@@ -3717,40 +3735,121 @@ function renderSettings(){
 function render(){ renderTabs(); renderBoard(); renderAddMenu(); renderSettings(); updatePlanBtn(); ftMode(); }
 
 /* scale type to board width so layouts look the same on laptop, iPad and projector.
-   Present mode and a sub's screen also keep the board's shape from edit mode (b.ar, width / height,
-   remembered while editing): notes sit on a "stage" of that shape, centered on the screen, so they
-   keep the same proportions instead of stretching when the toolbar disappears. */
-let fitWas = false;
-function fitBox(){
-  if (!(presenting || viewing) || narrow() || !state) return null;
-  const ar = +board().ar; if (!(ar > 0.5 && ar < 5)) return null;
-  const W = boardEl.clientWidth, H = boardEl.clientHeight; if (!W || !H) return null;
-  if (Math.abs(W / H - ar) / ar < 0.02) return null;   // already the same shape
-  // a wider screen than the edit board: notes spread across the full width, text sized to fit the height
-  if (W / H > ar) return { sx:0, sy:0, sw:W, sh:H, u:H * ar / 100 };
-  // a taller screen: same shape as edit mode, centered, with a band above and below
-  const sh = W / ar;
-  return { sx:0, sy:(H - sh) / 2, sw:W, sh, u:W / 100 };
+   Full screen (Present mode and a sub's screen) has its own layout, so the edit layout never moves.
+   The teacher picks it in Present with the Layout switch (b.fl):
+   - "spread" (default): the same columns and order as edit mode, stretched to fill this screen with
+     even gaps; text grows with the notes, up to 30%, which helps on a projector.
+   - "edit": the edit layout on a stage of the edit board's shape (b.ar, remembered while editing).
+   - "mine": the teacher's own arrangement for this screen shape, made by dragging in Present.
+     Saved in b.my[shape] = { u, p:{ noteId:{x,y,w,h} } } (percent of the full board), so a projector
+     layout and a laptop layout don't overwrite each other.
+   A sub can drag notes too; their moves last until the board is opened again.
+   Notes always stay inside the board's edge. */
+let fitWas = false, FL = null, flSig = "";
+const fullOn = () => !!state && (presenting || viewing) && !narrow();
+const flMode = b => b.fl === "edit" || b.fl === "mine" ? b.fl : "spread";
+const shapeKey = (W, H) => String(Math.round(W / H * 5) / 5);
+const boardAr = (b, W, H) => +b.ar > 0.5 && +b.ar < 5 ? +b.ar : W / H;
+function fitBox(){ return null; }   // the stage is now part of the full screen layout (editLayout)
+function editLayout(b, W, H){
+  const ar = boardAr(b, W, H), pos = {};
+  const wide = W / H > ar, sh = wide ? H : W / ar, sy = wide ? 0 : (H - sh) / 2;
+  b.notes.forEach(n => { pos[n.id] = { x:onX(n), y:(sy + onY(n) * sh / 100) / H * 100, w:+n.w || 20, h:Math.min(+n.h || 20, 100) * sh / H }; });
+  return { pos, u:(wide ? H * ar : W) / 100 };
 }
-// sets the stage and the type size; true when fitting turned on or off (the notes need redrawing)
+function spreadLayout(b, W, H){
+  const ar = boardAr(b, W, H), pos = {};
+  const gap = Math.max(12, Math.min(W, H) * 0.018), Gx = gap / W * 100, Gy = gap / H * 100;
+  const all = b.notes, ns = all.filter(n => !n.min);
+  // group notes into columns by how much they overlap side to side
+  let cols = [], ok = ns.length > 0;
+  ns.slice().sort((a, c) => onX(a) - onX(c)).forEach(n => {
+    const x0 = onX(n), x1 = x0 + (+n.w || 20);
+    const hit = cols.filter(c => Math.min(c.x1, x1) - Math.max(c.x0, x0) > 0.5 * Math.min(c.x1 - c.x0, x1 - x0));
+    if (hit.length === 1){ const c = hit[0]; c.ns.push(n); c.x0 = Math.min(c.x0, x0); c.x1 = Math.max(c.x1, x1); }
+    else if (!hit.length) cols.push({ x0, x1, ns:[n] });
+    else ok = false;   // a wide note across two columns
+  });
+  cols.sort((a, c) => a.x0 - c.x0);
+  for (let i = 1; i < cols.length; i++) if (cols[i].x0 < cols[i - 1].x1 - 0.3 * Math.min(cols[i].x1 - cols[i].x0, cols[i - 1].x1 - cols[i - 1].x0)) ok = false;
+  if (ok){
+    const span = cols.reduce((t, c) => t + (c.x1 - c.x0), 0);
+    const availW = 100 - 2 * Gx - Gx * (cols.length - 1);
+    let x = Gx;
+    cols.forEach(c => {
+      const cw = (c.x1 - c.x0) / span * availW;
+      c.ns.sort((a, d) => onY(a) - onY(d));
+      const hs = c.ns.map(n => Math.min(+n.h || 20, 100)), sum = hs.reduce((t, h) => t + h, 0);
+      const availH = 100 - 2 * Gy - Gy * (c.ns.length - 1);
+      const f = Math.max(0.2, Math.min(availH / sum, 1.6)), left = availH - sum * f;
+      let y = Gy + (left > 0 ? left * clamp(onY(c.ns[0]) / Math.max(1, 100 - sum), 0, 1) : 0);
+      c.ns.forEach((n, i) => { const h = hs[i] * f; pos[n.id] = { x, y, w:cw, h }; y += h + Gy; });
+      x += cw + Gx;
+    });
+  }
+  // anything else (or a layout that isn't in columns): the whole layout stretched to fill the screen
+  const rest = ok ? all.filter(n => n.min) : all;
+  if (rest.length){
+    const src = ok ? all : rest;
+    const bx0 = Math.min(...src.map(onX)), by0 = Math.min(...src.map(onY));
+    const bx1 = Math.max(...src.map(n => onX(n) + (+n.w || 20))), by1 = Math.max(...src.map(n => Math.min(100, onY(n) + Math.min(+n.h || 20, 100))));
+    const sx = (100 - 2 * Gx) / Math.max(1, bx1 - bx0), sy = (100 - 2 * Gy) / Math.max(1, by1 - by0);
+    rest.forEach(n => { pos[n.id] = { x:Gx + (onX(n) - bx0) * sx, y:Gy + (onY(n) - by0) * sy, w:(+n.w || 20) * sx, h:Math.min(+n.h || 20, 100) * sy }; });
+  }
+  // text: grows with the notes' size (the least-grown note decides), at least the stage size and at most 30% more
+  const base = Math.min(W, H * ar) / 100;
+  let g = Infinity;
+  ns.forEach(n => { const P = pos[n.id]; if (!P || (+n.w || 0) < 3 || (+n.h || 0) < 3) return; g = Math.min(g, Math.sqrt(P.w * W / n.w * (P.h * H * ar / Math.min(n.h, 100)))); });   // text can rewrap, so area counts, not one side
+  return { pos, u:isFinite(g) ? clamp(g / 100, base, base * 1.3) : base, gap };
+}
+function computeFull(b, W, H){
+  const key = shapeKey(W, H), mode = flMode(b);
+  let L = mode === "edit" ? editLayout(b, W, H) : spreadLayout(b, W, H);
+  const M = mode === "mine" && b.my && b.my[key];
+  if (M && M.p){
+    const pos = Object.assign({}, L.pos);
+    Object.keys(M.p).forEach(id => { if (pos[id]) pos[id] = Object.assign({}, M.p[id]); });
+    L = { pos, u:+M.u > 0 ? M.u * W : L.u };
+  }
+  if (viewing) Object.keys(subLay).forEach(id => { if (L.pos[id]) L.pos[id] = Object.assign({}, subLay[id]); });
+  Object.values(L.pos).forEach(P => {   // always fully on the board
+    P.w = clamp(P.w, 1, 100); P.h = clamp(P.h, 1, 100);
+    P.x = clamp(P.x, 0, 100 - P.w); P.y = clamp(P.y, 0, 100 - P.h);
+  });
+  const gap = Math.max(12, Math.min(W, H) * 0.018);
+  return { key, mode, W, H, pos:L.pos, u:L.u, gap, sig:[mode, key, Math.round(W), Math.round(H), M ? 1 : 0].join("|") };
+}
+// sets the full screen layout and the type size; true when the layout changed (the notes need redrawing)
 function updFit(){
   const W = boardEl.clientWidth || window.innerWidth, H = boardEl.clientHeight;
   if (state && !presenting && !viewing && !narrow() && W >= 900 && H > 300) board().ar = Math.round(W / H * 1000) / 1000;
-  const F = fitBox(), st = boardEl.style;
-  if (F){
-    st.setProperty("--sx", F.sx.toFixed(1) + "px"); st.setProperty("--sy", F.sy.toFixed(1) + "px");
-    st.setProperty("--sw", F.sw.toFixed(1) + "px"); st.setProperty("--sh", F.sh.toFixed(1) + "px");
-  } else ["--sx", "--sy", "--sw", "--sh"].forEach(k => st.removeProperty(k));
-  st.setProperty("--u", narrow() ? "8px" : ((F ? F.u * 100 : W) / 100) + "px");
-  const changed = !!F !== fitWas; fitWas = !!F;
+  FL = fullOn() && W > 0 && H > 0 ? computeFull(board(), W, H) : null;
+  const st = boardEl.style;
+  ["--sx", "--sy", "--sw", "--sh"].forEach(k => st.removeProperty(k));
+  st.setProperty("--u", narrow() ? "8px" : (FL ? FL.u : W / 100) + "px");
+  const sig = FL ? FL.sig : "", changed = sig !== flSig; flSig = sig;
   return changed;
 }
 function sizeUnit(){ if (updFit() && state) renderBoard(); else tvZoom(); }
-// a note's place on the board: plain percentages, or on the stage while fitting (see fitBox)
-const posCSS = (x, y, w) => fitWas
-  ? `left:calc(var(--sx,0px) + ${x} * var(--sw,100%) / 100);top:calc(var(--sy,0px) + ${y} * var(--sh,100%) / 100);` + (w == null ? "" : `width:calc(${w} * var(--sw,100%) / 100);`)
-  : `left:${x}%;top:${y}%;` + (w == null ? "" : `width:${w}%;`);
-const hCSS = h => fitWas ? `calc(${h} * var(--sh,100%) / 100)` : h + "%";
+const posCSS = (x, y, w) => `left:${x}%;top:${y}%;` + (w == null ? "" : `width:${w}%;`);
+const hCSS = h => h + "%";
+// the Layout switch in Present
+function renderFlBar(){
+  const el = $("flBar"); if (!el || !state) return;
+  const m = flMode(board());
+  el.innerHTML = `<span class="fl-k">Layout</span><span class="fl-seg" role="group" aria-label="Full screen layout">${[["edit", "As in edit", "The same layout as edit mode"], ["spread", "Spread to fit", "Fill this screen with even spacing"], ["mine", "My layout", "Drag notes to arrange them for this screen"]]
+    .map(([k, t, h]) => `<button type="button" data-fl="${k}" aria-pressed="${m === k}" title="${h}">${t}</button>`).join("")}</span>${m === "mine" ? `<button type="button" class="btn fl-reset" data-fl="reset" title="Back to Spread to fit for this screen">Reset</button>` : ""}`;
+}
+$("flBar").addEventListener("click", e => {
+  const t = e.target.closest("[data-fl]"); if (!t) return;
+  const b = board(), k = t.dataset.fl;
+  if (k === "reset"){
+    if (FL && b.my) delete b.my[FL.key];
+    delete b.fl; toast("Back to Spread to fit for this screen. Your edit layout didn't change.");
+  } else if (k === "spread") delete b.fl; else b.fl = k;
+  save(); renderBoard();
+  track("present_layout_set", { layout:k });
+});
 new ResizeObserver(sizeUnit).observe(boardEl);
 
 /* date */
@@ -4616,23 +4715,26 @@ document.addEventListener("keydown", e => {
   e.preventDefault(); e.stopPropagation();
   if (n) renderNote(n);
 }, true);
-/* A sub's own layout for the shared board, kept on their device only: { noteId: { x, y, w, h } }.
-   The teacher's size is the smallest a sub can make a note (SUB_MIN), and the next update from the
-   teacher keeps the sub's moves. */
-const SUB_LAY_KEY = "floatle.subLayout." + VIEW_CODE, SUB_MIN = {};
+/* A sub's own moves on the shared board: { noteId: { x, y, w, h } } in percent of their screen's board.
+   Kept in memory only, so they last until the board is opened again; the next update from the teacher
+   keeps them. computeFull applies them. */
 let subLay = {};
-try { subLay = viewing ? JSON.parse(localStorage.getItem(SUB_LAY_KEY) || "{}") || {} : {}; } catch(e){ subLay = {}; }
-function subLayApply(bd){
-  (bd.notes || []).forEach(n => {
-    SUB_MIN[n.id] = { w:+n.w || 0, h:+n.h || 0 };
-    const L = subLay[n.id]; if (!L) return;
-    n.x = clamp(+L.x, 0, Math.max(0, 100 - n.w)); n.y = clamp(+L.y, 0, Math.max(0, 100 - Math.min(n.h, 100)));
-    if (n.kind === "cards"){ n.w = Math.max(+n.w || 0, Math.min(+L.w || 0, 100 - n.x)); n.h = Math.max(+n.h || 0, Math.min(+L.h || 0, 100 - n.y)); }
-  });
-}
-function subLaySave(n){
-  subLay[n.id] = { x:+n.x.toFixed(2), y:+n.y.toFixed(2), w:+(+n.w).toFixed(2), h:+(+n.h).toFixed(2) };
-  try { localStorage.setItem(SUB_LAY_KEY, JSON.stringify(subLay)); } catch(e){}
+const SUB_MIN = {};
+try { if (viewing) localStorage.removeItem("floatle.subLayout." + VIEW_CODE); } catch(e){}   // older saved moves
+function subLayApply(bd){}
+const rnd2 = v => Math.round(v * 100) / 100;
+const flRec = P => ({ x:rnd2(P.x), y:rnd2(P.y), w:rnd2(P.w), h:rnd2(P.h) });
+// a teacher's drag in Present: saved to My layout for this screen shape (the edit layout stays as it was)
+function saveMine(n, rec){
+  const b = board(), k = FL.key;
+  b.my = b.my || {};
+  if (flMode(b) !== "mine" || !b.my[k]){
+    const p = {}; Object.keys(FL.pos).forEach(id => { p[id] = flRec(FL.pos[id]); });
+    b.my[k] = { u:Math.round(FL.u / FL.W * 1e5) / 1e5, p };
+    if (flMode(b) !== "mine") toast("Saved as My layout for this screen. Your edit layout didn't change.");
+  }
+  b.my[k].p[n.id] = flRec(rec);
+  b.fl = "mine";
 }
 // a press on a table checkbox doesn't move focus into the table, so the table never switches to edit mode under your finger
 boardEl.addEventListener("pointerdown", e => { if (e.target.closest(".tb-box")) e.preventDefault(); });
@@ -4649,10 +4751,24 @@ boardEl.addEventListener("pointerdown", e => {
   if (isResize && viewing && n.kind !== "cards") return;
   if (!isResize && (e.target.closest("button") || (e.target.isContentEditable))) return;
   e.preventDefault();
-  const r = boardEl.getBoundingClientRect(), F = fitWas ? fitBox() : null;
+  const r = boardEl.getBoundingClientRect();
   drag = { n, el:noteNode, mode:isResize?"resize":"move", sx:e.clientX, sy:e.clientY,
-    x:onX(n), y:onY(n), w:n.w, h:n.h, W:F ? F.sw : r.width, H:F ? F.sh : r.height, pid:e.pointerId, moved:false,
+    x:onX(n), y:onY(n), w:n.w, h:n.h, W:r.width, H:r.height, pid:e.pointerId, moved:false,
     elH: noteNode.offsetHeight };
+  if (FL && FL.pos[n.id]){   // full screen: move this screen's layout, never the edit layout
+    const P = FL.pos[n.id];
+    Object.assign(drag, { full:true, rec:Object.assign({}, P), x:P.x, y:P.y, w:P.w, h:P.h, w0:P.w, h0:P.h });
+    const mx = FL.gap / r.width * 100, my = FL.gap / r.height * 100;
+    drag.m = { x:mx, y:my };
+    drag.xs = [mx, 100 - mx]; drag.ys = [my, 100 - my];
+    boardEl.querySelectorAll(".note").forEach(o => {
+      if (o === noteNode) return;
+      const q = o.getBoundingClientRect();
+      drag.xs.push((q.left - r.left) / r.width * 100, (q.right - r.left) / r.width * 100);
+      drag.ys.push((q.top - r.top) / r.height * 100, (q.bottom - r.top) / r.height * 100);
+    });
+    boardEl.insertAdjacentHTML("beforeend", `<div class="fl-safe" style="left:${FL.gap - 4}px;top:${FL.gap - 4}px;right:${FL.gap - 4}px;bottom:${FL.gap - 4}px"></div><div class="fl-guide v"></div><div class="fl-guide h"></div>`);
+  }
   // a table note is only as tall as its table, so resizing starts from the height you see
   if (isResize && n.kind === "table") drag.h = noteNode.offsetHeight / r.height * 100;
   noteNode.setPointerCapture(e.pointerId);
@@ -4663,6 +4779,31 @@ boardEl.addEventListener("pointermove", e => {
   const dx = (e.clientX - drag.sx) / drag.W * 100, dy = (e.clientY - drag.sy) / drag.H * 100;
   if (Math.abs(dx)+Math.abs(dy) > 0.2) drag.moved = true;
   const n = drag.n;
+  if (drag.full){
+    const R = drag.rec, hPct = drag.elH / drag.H * 100, M = drag.m;
+    const gv = boardEl.querySelector(".fl-guide.v"), gh = boardEl.querySelector(".fl-guide.h");
+    if (drag.mode === "move"){
+      const fitX = R.w <= 100 - 2 * M.x, fitY = hPct <= 100 - 2 * M.y;
+      const cx = v => clamp(v, fitX ? M.x : 0, Math.max(0, fitX ? 100 - M.x - R.w : 100 - R.w));
+      const cy = v => clamp(v, fitY ? M.y : 0, Math.max(0, fitY ? 100 - M.y - hPct : 100 - hPct));
+      let x = cx(drag.x + dx), y = cy(drag.y + dy);
+      // snap an edge to another note's edge (or the edge line) when it comes within 8px
+      const snap = (edges, list, t) => { let best = null; edges.forEach(ed => list.forEach(c => { const d = c - ed; if (Math.abs(d) <= t && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, at:c }; })); return best; };
+      const s1 = snap([x, x + R.w], drag.xs, 8 / drag.W * 100), s2 = snap([y, y + hPct], drag.ys, 8 / drag.H * 100);
+      if (s1) x = cx(x + s1.d); if (s2) y = cy(y + s2.d);
+      if (gv){ gv.style.display = s1 ? "block" : "none"; if (s1) gv.style.left = s1.at + "%"; }
+      if (gh){ gh.style.display = s2 ? "block" : "none"; if (s2) gh.style.top = s2.at + "%"; }
+      R.x = x; R.y = y;
+      drag.el.style.left = x + "%"; drag.el.style.top = y + "%";
+    } else {
+      // a sub can't make a note smaller than the teacher's layout shows it
+      R.w = clamp(drag.w + dx, Math.min(100 - R.x, Math.max(140 / drag.W * 100, viewing ? drag.w0 : 0)), 100 - R.x);
+      R.h = clamp(drag.h + dy, Math.min(100 - R.y, Math.max(70 / drag.H * 100, viewing ? drag.h0 : 0)), 100 - R.y);
+      drag.el.style.width = R.w + "%";
+      if (n.kind === "table") drag.el.style.maxHeight = R.h + "%"; else drag.el.style.height = R.h + "%";
+    }
+    return;
+  }
   if (drag.mode === "move"){
     const hPct = drag.elH / drag.H * 100;
     n.x = clamp(drag.x + dx, 0, Math.max(0, 100 - n.w));
@@ -4680,7 +4821,17 @@ boardEl.addEventListener("pointermove", e => {
 function endDrag(e){
   if (!drag || (e && e.pointerId !== drag.pid)) return;
   drag.el.classList.remove("dragging");
-  if (drag.moved && viewing) subLaySave(drag.n);
+  if (drag.full){
+    boardEl.querySelectorAll(".fl-safe, .fl-guide").forEach(x => x.remove());
+    const d = drag; drag = null;
+    if (d.moved){
+      if (viewing) subLay[d.n.id] = flRec(d.rec); else saveMine(d.n, d.rec);
+      if (!viewing) save();
+      renderBoard();
+      if (d.n.kind === "timed") tvZoom();
+    } else if (d.n.z && !viewing) save();
+    return;
+  }
   if (drag.moved && drag.n.kind === "timed" && drag.mode === "resize") tvZoom(drag.el);
   if (drag.moved) save();
   else if (drag.n.z) save();
