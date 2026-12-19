@@ -1418,6 +1418,25 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 .lk-bg[aria-pressed="true"]{border-color:#EA580C}
 .lk-bg i{width:2rem;height:2rem;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .lk-bg small{font-weight:500;color:var(--muted)}
+
+/* Timed note "Show as": List, Clock or Countdown (n.tv). The class sees the same view in Present and on a sub's screen. */
+.tv-seg{display:flex;align-self:flex-start;background:rgba(255,255,255,.55);border-radius:999px;padding:2px;margin:0 0 .45em;font-size:.6em}
+.tv-seg button{border:0;background:none;border-radius:999px;padding:.35em .85em;min-height:2.2em;font:inherit;font-weight:700;color:#4B3A99;cursor:pointer}
+.tv-seg button[aria-pressed="true"]{background:#4B3A99;color:#fff}
+.note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column}
+.tv-face{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:.45em;font-size:.62em;text-align:center;color:#1B2530}
+.tv-top{display:flex;flex-direction:column;align-items:center;gap:.1em;max-width:100%}
+.tv-face .tp-dial{flex:1 1 0;min-height:6em;width:auto;height:100%;max-width:100%;max-height:none;aspect-ratio:1}
+.tv-face .tp-big{font-size:min(6em,24cqw);margin-top:.1em}
+.tv-count{container-type:inline-size;justify-content:center}
+.tv-face .tp-bar{width:100%}
+.tv-face .tp-next{width:100%;max-width:28em;text-align:left}
+.tv-face .tp-sum{max-width:30em}
+.tv-empty{opacity:.75;margin:1em}
+.tv-again{border:2px solid #4B3A99;background:#fff;color:#4B3A99;border-radius:999px;padding:.4em 1.1em;font:inherit;font-weight:700;cursor:pointer}
+[data-style="dark"] .tv-face{color:#F2F1EE}
+[data-style="dark"] .tv-seg{background:rgba(255,255,255,.12)}
+[data-style="dark"] .tv-seg button{color:#D9CCFF}
 /* Board style window */
 .lk-panel{max-width:620px}
 .lk-sec{margin:1rem 0 0}
@@ -2159,7 +2178,7 @@ const firstLine = n => n.kind === "list"
    The panel settings (open, position, Visual/Countdown, etc.) live in n.tp. */
 const ZONE = { green:"#2E9E6A", yellow:"#F0B429", red:"#D9452B" };
 const TINTS = ["#AFC4F5", "#F4BFD6", "#BFE3AE", "#F7D49B", "#CDB9F2"];
-const TACTS = new Set(["tplay","tnext","tless","tmore","tadd","tdel","treset","trestart","ttimer"]);
+const TACTS = new Set(["tplay","tnext","tless","tmore","tadd","tdel","treset","trestart","ttimer","tview"]);
 const tpt = (a, r) => { const t = a * Math.PI / 180; return [150 + r * Math.sin(t), 150 - r * Math.cos(t)]; };
 function sector(s, e, r){
   const span = e - s;
@@ -2242,15 +2261,20 @@ function timedAct(n, act, i){
       Object.assign(n.timer, prev);
       save(); renderNote(n); renderPanel(n);
     });
+  } else if (act === "tview"){
+    n.tv = i;   // "list" | "clock" | "count" (passed in place of a task index)
   } else if (act === "treset"){
     n.tasks.forEach(x => { x.actual = null; });
     n.cur = 0; tm.running = false; tm.rem = n.tasks[0] ? n.tasks[0].min * 60000 : null;
   } else if (act === "ttimer"){
-    if (n.tp && n.tp.open) n.tp.open = false; else openPanelState(n);
+    if (n.tp && n.tp.open) n.tp.open = false;
+    else { openPanelState(n); if (tvOf(n) !== "list") n.tp.view = tvOf(n) === "count" ? "countdown" : "visual"; }
   }
 }
 
 function timedBodyHTML(n, ed){
+  const sw = tvSwitchHTML(n);
+  if (tvOf(n) !== "list") return sw + timedFaceHTML(n);
   const I = tInfo(n);
   const strip = I.tasks.length ? `<div class="tm-now">
       <svg class="tm-mini" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140" fill="#FFFFFF" stroke="rgba(0,0,0,.35)" stroke-width="14"/><path class="lv-wedge" d=""/><circle cx="150" cy="150" r="20" fill="#1D1A14"/></svg>
@@ -2274,24 +2298,21 @@ function timedBodyHTML(n, ed){
   }).join("");
   const total = I.tasks.reduce((a, x) => a + x.min, 0);
   const endBar = spotOn(n) && I.tasks.length && !viewing ? `<div class="sp-bar sp-alone">${spotEndBtn(false)}</div>` : "";
-  return `${strip}<ol class="tlist">${rows}</ol>${endBar}
+  return `${sw}${strip}<ol class="tlist">${rows}</ol>${endBar}
     <button class="tm-add tm-edit" data-act="tadd">${ICON.plus}Add a task</button>
     <div class="tm-foot"><span>Planned <b>${total} min</b></span><span class="lv-finish"></span></div>`;
 }
 
-function panelEl(n){
-  const I = tInfo(n), tp = n.tp || (n.tp = {});
-  const vis = tp.view !== "countdown", onClock = tp.anchor !== "twelve";
-  const el = document.createElement("section");
-  el.className = "tpanel"; el.dataset.tp = n.id;
-  el.style.cssText = `left:${tp.x ?? 60}%;top:${tp.y ?? 8}%;z-index:${tp.z || zTop + 1}`;
-  el.setAttribute("aria-label", "Timer for " + (n.title || "Timed note"));
+/* The dial (Visual) and the color bar (Countdown), shared by the pop-out timer and a Timed note
+   shown as Clock or Countdown (n.tv). tickTimed() keeps both moving. */
+function dialHTML(n){
+  const onClock = !(n.tp && n.tp.anchor === "twelve");
   let labels = "";
   for (let k = 1; k <= 12; k++){
     const p = tpt(k * 30, 106);
     labels += `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central">${onClock ? k : (k % 12) * 5}</text>`;
   }
-  const dial = `<svg class="tp-dial" viewBox="0 0 300 300" aria-hidden="true">
+  return `<svg class="tp-dial" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="142" fill="#FBFDFC" stroke="#D8DDE2" stroke-width="2"/>
       <g class="lv-segs"></g>
       <path d="${TICKS}" stroke="#1B2530" stroke-width="2" stroke-linecap="round" fill="none"/>
@@ -2300,8 +2321,45 @@ function panelEl(n){
       ${onClock ? `<line class="lv-hh" x1="150" y1="150" x2="150" y2="150" stroke="#1B2530" stroke-width="7" stroke-linecap="round"/><line class="lv-mh" x1="150" y1="150" x2="150" y2="150" stroke="#1B2530" stroke-width="4.5" stroke-linecap="round"/>` : ""}
       <circle cx="150" cy="150" r="11" fill="#1B2530"/>
     </svg>`;
-  const bar = `<div class="tp-bar" aria-hidden="true">${I.tasks.map((x, i) =>
+}
+function barHTML(I){
+  return `<div class="tp-bar" aria-hidden="true">${I.tasks.map((x, i) =>
     `<span style="flex:${x.min} 1 0;background:${i < I.cur ? "#C3CBD1" : i === I.cur ? "#E6EAED" : TINTS[i % TINTS.length]}">${i === I.cur ? '<i class="lv-barfill"></i>' : ""}</span>`).join("")}</div>`;
+}
+const TVIEWS = [["list", "List"], ["clock", "Clock"], ["count", "Countdown"]];
+const tvOf = n => (n.tv === "clock" || n.tv === "count") ? n.tv : "list";
+function tvSwitchHTML(n){
+  return `<div class="tv-seg tm-edit" role="group" aria-label="Show this timer as">${TVIEWS.map(([k, t]) =>
+    `<button type="button" data-act="tview" data-v="${k}" aria-pressed="${tvOf(n) === k}">${t}</button>`).join("")}</div>`;
+}
+// A Timed note shown as a big clock or countdown: what the class sees, with the same controls
+function timedFaceHTML(n){
+  const I = tInfo(n), clock = tvOf(n) === "clock", off = I.t ? "" : "disabled", nx = I.tasks[I.cur + 1];
+  if (!I.tasks.length) return `<div class="tv-face"><p class="tv-empty">Add tasks in List view, then come back to see them as a ${clock ? "clock" : "countdown"}.</p></div>`;
+  const est = I.tasks.reduce((a, x) => a + x.min, 0), took = I.tasks.reduce((a, x) => a + (x.actual || 0), 0);
+  return `<div class="tv-face tv-${clock ? "clock" : "count"}">
+    <div class="tv-top"><span class="tp-now">${I.allDone ? "Finished" : `Now &middot; task ${I.cur + 1} of ${I.tasks.length}`}</span><b class="tp-task lv-cur"></b></div>
+    ${I.allDone ? `<div class="tp-sum"><b>All done!</b> You planned <b>${est} min</b>. It took <b>${fmtMs(took)}</b>.</div>`
+      : clock ? `${dialHTML(n)}${n.tp && n.tp.numbers === false ? "" : `<div class="tp-read"><b class="lv-readout"></b><span class="lv-sub"></span></div>`}`
+      : `<div class="tp-big lv-readout"></div><div class="tp-sub lv-sub"></div>${barHTML(I)}`}
+    ${I.allDone ? "" : `<div class="tp-ctrl">
+      <button data-act="tless" title="One minute less" aria-label="One minute less for this task" ${off}>&minus;1</button>
+      <button class="tp-play" data-act="tplay" title="${I.running ? "Pause" : "Start"}" aria-label="${I.running ? "Pause" : "Start"}" ${off}>${I.running ? ICON.pause : ICON.play}</button>
+      <button data-act="tmore" title="One minute more" aria-label="One minute more for this task" ${off}>+1</button>
+      <button class="tp-done" data-act="tnext" ${off}>${ICON.check}<span>Done, next</span></button>
+    </div>`}
+    ${nx && !I.allDone ? `<div class="tp-next"><small>Up next</small><b class="lv-next"></b><span>${nx.min} min</span></div>` : ""}
+    ${I.allDone ? `<button type="button" class="tv-again" data-act="treset">Start over</button>` : ""}
+  </div>`;
+}
+function panelEl(n){
+  const I = tInfo(n), tp = n.tp || (n.tp = {});
+  const vis = tp.view !== "countdown", onClock = tp.anchor !== "twelve";
+  const el = document.createElement("section");
+  el.className = "tpanel"; el.dataset.tp = n.id;
+  el.style.cssText = `${posCSS(tp.x ?? 60, tp.y ?? 8)}z-index:${tp.z || zTop + 1}`;
+  el.setAttribute("aria-label", "Timer for " + (n.title || "Timed note"));
+  const dial = dialHTML(n), bar = barHTML(I);
   const nx = I.tasks[I.cur + 1];
   const est = I.tasks.reduce((a, x) => a + x.min, 0);
   const took = I.tasks.reduce((a, x) => a + (x.actual || 0), 0);
@@ -3145,7 +3203,7 @@ function noteHTML(n, forPip){
         ${n.kind === "cards" && !forPip ? (fcFull.has(n.id) && !n.min
           ? `<button class="tool" data-act="fcfull" title="Exit full screen (Esc)" aria-label="Exit full screen">${ICON.shrink}</button>`
           : `<button class="tool" data-act="fcfull" title="Full screen" aria-label="Show flashcards full screen">${ICON.enlarge}</button>`) : ""}
-        ${n.kind === "timed" ? `<button class="tool t-timer" data-act="ttimer" title="${n.tp && n.tp.open ? "Hide timer" : "Show timer"}" aria-label="${n.tp && n.tp.open ? "Hide timer" : "Show timer"}">${ICON.clock}</button>` : ""}
+        ${n.kind === "timed" ? `<button class="tool t-timer" data-act="ttimer" title="${n.tp && n.tp.open ? "Close the pop-out timer" : "Pop out a bigger timer you can move"}" aria-label="${n.tp && n.tp.open ? "Close the pop-out timer" : "Pop out a bigger timer"}">${ICON.clock}</button>` : ""}
         <button class="tool t-edit" data-act="delete" title="Delete note" aria-label="Delete note">${ICON.trash}</button>
         <button class="tool" data-act="min" title="${n.min?"Expand":"Minimize to a bar"}" aria-label="${n.min?"Expand":"Minimize"}">${n.min?ICON.max:ICON.min}</button>
       </div>
@@ -3176,7 +3234,7 @@ function noteEl(n, forPip){
   const full = !forPip && n.kind === "cards" && fcFull.has(n.id) && !n.min;
   el.className = "note kind-" + (n.kind || "text") + (n.min ? " is-min" : "") + (full ? " fc-full" : "") + spotClass(n);
   el.dataset.id = n.id;
-  el.style.cssText = `left:${n.x}%;top:${n.y}%;width:${n.w}%;${n.kind === "table" ? `height:auto;max-height:${n.h}%` : `height:${n.h}%`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
+  el.style.cssText = `${forPip ? `left:${n.x}%;top:${n.y}%;width:${n.w}%;` : posCSS(n.x, n.y, n.w)}${n.kind === "table" ? `height:auto;max-height:${forPip ? n.h + "%" : hCSS(n.h)}` : `height:${forPip ? n.h + "%" : hCSS(n.h)}`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
   if (spotOn(n)) el.style.setProperty("--sp-dim", String(SP_DIM[n.spot.dim] || SP_DIM.m));
   if (spotTimer(n)) el.dataset.spLink = n.spot.link;
   el.setAttribute("aria-label", n.title || "Note");
@@ -3270,6 +3328,7 @@ function renderBoard(){
   if (inkMode && viewing && !viewerDraw()) setInk(false);   // the teacher turned drawing off
   boardEl.className = "board";
   applyLook(b);
+  updFit();
   paintBg(false);
   // Embedded videos and slides (in notes, or filling the board) keep playing while the board redraws:
   // their elements stay where they are and only their title bars are rebuilt. Everything else is redrawn.
@@ -3437,11 +3496,38 @@ function renderSettings(){
 }
 function render(){ renderTabs(); renderBoard(); renderAddMenu(); renderSettings(); updatePlanBtn(); ftMode(); }
 
-/* scale type to board width so layouts look the same on laptop, iPad and projector */
-function sizeUnit(){
-  const w = boardEl.clientWidth || window.innerWidth;
-  boardEl.style.setProperty("--u", narrow() ? "8px" : (w/100) + "px");
+/* scale type to board width so layouts look the same on laptop, iPad and projector.
+   Present mode and a sub's screen also keep the board's shape from edit mode (b.ar, width / height,
+   remembered while editing): notes sit on a "stage" of that shape, centered on the screen, so they
+   keep the same proportions instead of stretching when the toolbar disappears. */
+let fitWas = false;
+function fitBox(){
+  if (!(presenting || viewing) || narrow() || !state) return null;
+  const ar = +board().ar; if (!(ar > 0.5 && ar < 5)) return null;
+  const W = boardEl.clientWidth, H = boardEl.clientHeight; if (!W || !H) return null;
+  if (Math.abs(W / H - ar) / ar < 0.02) return null;   // already the same shape
+  let sw = W, sh = W / ar; if (sh > H){ sh = H; sw = H * ar; }
+  return { sx:(W - sw) / 2, sy:(H - sh) / 2, sw, sh };
 }
+// sets the stage and the type size; true when fitting turned on or off (the notes need redrawing)
+function updFit(){
+  const W = boardEl.clientWidth || window.innerWidth, H = boardEl.clientHeight;
+  if (state && !presenting && !viewing && !narrow() && W > 300 && H > 200) board().ar = Math.round(W / H * 1000) / 1000;
+  const F = fitBox(), st = boardEl.style;
+  if (F){
+    st.setProperty("--sx", F.sx.toFixed(1) + "px"); st.setProperty("--sy", F.sy.toFixed(1) + "px");
+    st.setProperty("--sw", F.sw.toFixed(1) + "px"); st.setProperty("--sh", F.sh.toFixed(1) + "px");
+  } else ["--sx", "--sy", "--sw", "--sh"].forEach(k => st.removeProperty(k));
+  st.setProperty("--u", narrow() ? "8px" : ((F ? F.sw : W) / 100) + "px");
+  const changed = !!F !== fitWas; fitWas = !!F;
+  return changed;
+}
+function sizeUnit(){ if (updFit() && state) renderBoard(); }
+// a note's place on the board: plain percentages, or on the stage while fitting (see fitBox)
+const posCSS = (x, y, w) => fitWas
+  ? `left:calc(var(--sx,0px) + ${x} * var(--sw,100%) / 100);top:calc(var(--sy,0px) + ${y} * var(--sh,100%) / 100);` + (w == null ? "" : `width:calc(${w} * var(--sw,100%) / 100);`)
+  : `left:${x}%;top:${y}%;` + (w == null ? "" : `width:${w}%;`);
+const hCSS = h => fitWas ? `calc(${h} * var(--sh,100%) / 100)` : h + "%";
 new ResizeObserver(sizeUnit).observe(boardEl);
 
 /* date */
@@ -3732,7 +3818,7 @@ function handleNoteAction(n, e, noteNode, inPip){
   else if (TACTS.has(act) && n.kind === "timed"){
     const li = btn.closest("[data-task]");
     const idx = li ? n.tasks.findIndex(x => x.id === li.dataset.task) : -1;
-    const nt = timedAct(n, act, idx);
+    const nt = timedAct(n, act, act === "tview" ? btn.dataset.v : idx);
     after();
     if (act === "tadd" && nt && !inPip){
       const el = boardEl.querySelector(`.note[data-id="${n.id}"] [data-task="${nt.id}"] .task-text`);
@@ -7911,6 +7997,7 @@ function renderInkLayer(){
   let el = boardEl.querySelector(":scope > .ink");
   if (!lines.length && !inkMode){ if (el) el.remove(); return; }
   if (!el){ el = document.createElement("div"); el.className = "ink"; boardEl.appendChild(el); }
+  el.style.cssText = "inset:auto;left:var(--sx,0px);top:var(--sy,0px);width:var(--sw,100%);height:var(--sh,100%)";   // on the stage while fitting
   el.classList.toggle("on", inkMode);
   el.innerHTML = drawSVG(lines, "ink");
 }
