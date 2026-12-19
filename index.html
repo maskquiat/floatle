@@ -3292,12 +3292,15 @@ function refreshImgHeads(){
     if (el.style.getPropertyValue("--s") !== v) el.style.setProperty("--s", v);
   });
 }
+// where a note shows: always fully on the board, even if a saved position (or a sub's own layout) is off the edge
+const onX = n => clamp(+n.x || 0, 0, Math.max(0, 100 - (+n.w || 0)));
+const onY = n => clamp(+n.y || 0, 0, Math.max(0, 100 - Math.min(+n.h || 0, 100)));
 function noteEl(n, forPip){
   const el = document.createElement("article");
   const full = !forPip && n.kind === "cards" && fcFull.has(n.id) && !n.min;
   el.className = "note kind-" + (n.kind || "text") + (n.min ? " is-min" : "") + (full ? " fc-full" : "") + spotClass(n);
   el.dataset.id = n.id;
-  el.style.cssText = `${forPip ? `left:${n.x}%;top:${n.y}%;width:${n.w}%;` : posCSS(n.x, n.y, n.w)}${n.kind === "table" ? `height:auto;max-height:${forPip ? n.h + "%" : hCSS(n.h)}` : `height:${forPip ? n.h + "%" : hCSS(n.h)}`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
+  el.style.cssText = `${forPip ? `left:${n.x}%;top:${n.y}%;width:${n.w}%;` : posCSS(onX(n), onY(n), n.w)}${n.kind === "table" ? `height:auto;max-height:${forPip ? n.h + "%" : hCSS(n.h)}` : `height:${forPip ? n.h + "%" : hCSS(n.h)}`};z-index:${n.z||1};--paper:${COLORS[n.color]||COLORS.lemon};--s:${SIZED.has(n.kind) && !forPip ? imgHeadScale(n) : (n.s||1)}`;
   if (spotOn(n)) el.style.setProperty("--sp-dim", String(SP_DIM[n.spot.dim] || SP_DIM.m));
   if (spotTimer(n)) el.dataset.spLink = n.spot.link;
   el.setAttribute("aria-label", n.title || "Note");
@@ -4468,7 +4471,7 @@ function subLayApply(bd){
   (bd.notes || []).forEach(n => {
     SUB_MIN[n.id] = { w:+n.w || 0, h:+n.h || 0 };
     const L = subLay[n.id]; if (!L) return;
-    n.x = clamp(+L.x, -n.w + 8, 96); n.y = clamp(+L.y, 0, 96);
+    n.x = clamp(+L.x, 0, Math.max(0, 100 - n.w)); n.y = clamp(+L.y, 0, Math.max(0, 100 - Math.min(n.h, 100)));
     if (n.kind === "cards"){ n.w = Math.max(+n.w || 0, Math.min(+L.w || 0, 100 - n.x)); n.h = Math.max(+n.h || 0, Math.min(+L.h || 0, 100 - n.y)); }
   });
 }
@@ -4493,7 +4496,7 @@ boardEl.addEventListener("pointerdown", e => {
   e.preventDefault();
   const r = boardEl.getBoundingClientRect(), F = fitWas ? fitBox() : null;
   drag = { n, el:noteNode, mode:isResize?"resize":"move", sx:e.clientX, sy:e.clientY,
-    x:n.x, y:n.y, w:n.w, h:n.h, W:F ? F.sw : r.width, H:F ? F.sh : r.height, pid:e.pointerId, moved:false,
+    x:onX(n), y:onY(n), w:n.w, h:n.h, W:F ? F.sw : r.width, H:F ? F.sh : r.height, pid:e.pointerId, moved:false,
     elH: noteNode.offsetHeight };
   // a table note is only as tall as its table, so resizing starts from the height you see
   if (isResize && n.kind === "table") drag.h = noteNode.offsetHeight / r.height * 100;
@@ -4507,8 +4510,8 @@ boardEl.addEventListener("pointermove", e => {
   const n = drag.n;
   if (drag.mode === "move"){
     const hPct = drag.elH / drag.H * 100;
-    n.x = clamp(drag.x + dx, -n.w + 8, 100 - 4);
-    n.y = clamp(drag.y + dy, 0, 100 - Math.min(hPct, 8));
+    n.x = clamp(drag.x + dx, 0, Math.max(0, 100 - n.w));
+    n.y = clamp(drag.y + dy, 0, Math.max(0, 100 - hPct));
     const P = posCSS(n.x, n.y).split(";");
     drag.el.style.left = P[0].slice(5); drag.el.style.top = P[1].slice(4);
   } else {
