@@ -1439,6 +1439,10 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 .tv-face .tp-sum{max-width:30em}
 .tv-empty{opacity:.75;margin:1em}
 .tv-again{border:2px solid #4B3A99;background:#fff;color:#4B3A99;border-radius:999px;padding:.4em 1.1em;font:inherit;font-weight:700;cursor:pointer}
+/* Phones: the note grows with its content, so give the clock a real size (about the old pop-out, one step smaller) */
+@media (max-width:700px){
+  .tv-face .tp-dial{flex:0 0 auto;width:min(100%,240px);height:auto;min-height:0;max-height:none}
+}
 [data-style="dark"] .tv-face{color:#F2F1EE}
 [data-style="dark"] .tv-seg{background:rgba(255,255,255,.12)}
 [data-style="dark"] .tv-seg button{color:#D9CCFF}
