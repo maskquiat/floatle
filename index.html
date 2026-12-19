@@ -2890,6 +2890,7 @@ async function loadPlan(){
     const { data, error } = await sb.from("plans").select("pro_until").eq("user_id", id).maybeSingle();
     if (error || userId !== id) return;
     proUntil = data && data.pro_until ? new Date(data.pro_until).getTime() : 0;
+    renderBoard(); syncShares();   // Pro board styles show once the plan is known, here and on subs' screens
   } catch(e){}
 }
 const docMaxMB = () => isPro() ? PRO_DOC_MB : FREE_DOC_MB;
@@ -5157,7 +5158,10 @@ const lastShared = {};
 let shareCanvas = null;
 const shareData = b => {
   const c = JSON.parse(JSON.stringify(b)); delete c.shareCode; delete c.keptCode;
-  c.style = styleOf(b); c.feel = feelOf(); c.boost = !!state.boost;   // the sub sees the board as the teacher styled it
+  // the sub sees the board as the teacher styled it. The teacher's chosen style is sent as is (not checked
+  // against Pro, which may not have loaded yet when this first syncs); only a Pro plan known to have ended sends Koi Pond.
+  const lk = b.style && LOOKS[b.style] ? b.style : defaultLook();
+  c.style = LOOKS[lk].pro && proEnded() ? "koi" : lk; c.feel = feelOf(); c.boost = !!state.boost;
   if (planOn(c)) c.planInfo = schoolInfo();   // the teacher's name and school numbers for the sub's copy of the plan
   else {                                      // plan off for subs: its notes and step directions stay private
     if (c.plan) delete c.plan.notes;
