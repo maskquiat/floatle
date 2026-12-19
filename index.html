@@ -1423,22 +1423,15 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 .tv-seg{display:inline-flex;align-self:flex-start;background:rgba(255,255,255,.55);border-radius:999px;padding:2px;margin:0 0 .35em;font-size:clamp(11px,.5em,14px);flex:0 0 auto}
 .tv-seg button{border:0;background:none;border-radius:999px;padding:.3em .8em;min-height:2.1em;font:inherit;font-weight:700;color:#4B3A99;cursor:pointer}
 .tv-seg button[aria-pressed="true"]{background:#4B3A99;color:#fff}
-/* Clock and Countdown fill the note: everything is sized from the note's own width and height (container units) */
-.note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column;overflow:hidden;container:tvbody / size}
-.tv-face{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.45em;text-align:center;color:#1B2530;font-size:clamp(10px,min(4.4cqw,3.3cqh),26px)}
-.tv-top{display:flex;flex-direction:column;align-items:center;gap:.05em;max-width:100%;flex:0 0 auto}
-.tv-face .tp-now{font-size:.8em}
-.tv-face .tp-task{font-size:1.3em}
-.tv-face .tp-dial{flex:1 1 0;min-height:0;height:100%;width:auto;max-width:100%;max-height:none;aspect-ratio:1;margin:0 auto}
-.tv-face .tp-read{flex:0 0 auto}
-.tv-face .tp-read b{font-size:2.3em}
-.tv-face .tp-big{font-size:min(5.5em,22cqw,24cqh);margin:0;flex:0 0 auto}
-.tv-face .tp-bar{width:100%;flex:0 0 auto;margin:.1em 0}
-.tv-face .tp-ctrl{flex:0 0 auto;font-size:.85em}
-.tv-face .tp-next{width:100%;max-width:30em;text-align:left;flex:0 0 auto}
+/* Clock and Countdown: the same sizes as the old pop-out timer, scaled with the note's A-/A+ */
+.note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column}
+.tv-face{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.55em;text-align:center;color:#1B2530;font-size:.56em;padding-bottom:.3em}
+.tv-top{display:flex;flex-direction:column;align-items:center;gap:.05em;max-width:100%}
+.tv-face .tp-dial{width:min(15em,100%);height:auto;max-width:100%;margin:0 auto;flex:0 0 auto}
+.tv-face .tp-big{margin:.1em 0 0}
+.tv-face .tp-bar{width:100%}
+.tv-face .tp-next{width:100%;max-width:30em;text-align:left}
 .tv-face .tp-sum{max-width:30em}
-@container tvbody (max-height:300px){ .tv-face .tp-next,.tv-face .tp-now{display:none} }
-@container tvbody (max-height:200px){ .tv-face .tp-ctrl button:not(.tp-play){display:none} }
 .tv-empty{opacity:.75;margin:1em}
 .tv-again{border:2px solid #4B3A99;background:#fff;color:#4B3A99;border-radius:999px;padding:.4em 1.1em;font:inherit;font-weight:700;cursor:pointer}
 [data-style="dark"] .tv-face{color:#F2F1EE}
@@ -2185,7 +2178,7 @@ const firstLine = n => n.kind === "list"
    The panel settings (open, position, Visual/Countdown, etc.) live in n.tp. */
 const ZONE = { green:"#2E9E6A", yellow:"#F0B429", red:"#D9452B" };
 const TINTS = ["#AFC4F5", "#F4BFD6", "#BFE3AE", "#F7D49B", "#CDB9F2"];
-const TACTS = new Set(["tplay","tnext","tless","tmore","tadd","tdel","treset","trestart","ttimer","tview"]);
+const TACTS = new Set(["tplay","tnext","tless","tmore","tadd","tdel","treset","trestart","ttimer","tview","pnum","panchor","psound"]);
 const tpt = (a, r) => { const t = a * Math.PI / 180; return [150 + r * Math.sin(t), 150 - r * Math.cos(t)]; };
 function sector(s, e, r){
   const span = e - s;
@@ -2269,13 +2262,20 @@ function timedAct(n, act, i){
       save(); renderNote(n); renderPanel(n);
     });
   } else if (act === "tview"){
+    if (i !== "list") n.tvLast = i;
     n.tv = i;   // "list" | "clock" | "count" (passed in place of a task index)
   } else if (act === "treset"){
     n.tasks.forEach(x => { x.actual = null; });
     n.cur = 0; tm.running = false; tm.rem = n.tasks[0] ? n.tasks[0].min * 60000 : null;
   } else if (act === "ttimer"){
-    if (n.tp && n.tp.open) n.tp.open = false;
-    else { openPanelState(n); if (tvOf(n) !== "list") n.tp.view = tvOf(n) === "count" ? "countdown" : "visual"; }
+    // the clock button flips the note between its task list and its timer (Clock, or Countdown if last used)
+    if (tvOf(n) === "list") n.tv = n.tvLast === "count" ? "count" : "clock";
+    else { n.tvLast = n.tv; n.tv = "list"; }
+  } else if (act === "pnum" || act === "panchor" || act === "psound"){
+    const tp = n.tp || (n.tp = {});
+    if (act === "pnum") tp.numbers = tp.numbers === false;
+    else if (act === "panchor") tp.anchor = tp.anchor === "twelve" ? "clock" : "twelve";
+    else { tp.sound = tp.sound === false; if (tp.sound) unlockAudio(); }
   }
 }
 
@@ -2357,7 +2357,24 @@ function timedFaceHTML(n){
     </div>`}
     ${nx && !I.allDone ? `<div class="tp-next"><small>Up next</small><b class="lv-next"></b><span>${nx.min} min</span></div>` : ""}
     ${I.allDone ? `<button type="button" class="tv-again" data-act="treset">Start over</button>` : ""}
+    <div class="tp-links tm-edit">
+      ${clock ? `<button data-act="pnum">${n.tp && n.tp.numbers === false ? "Show numbers" : "Hide numbers"}</button><button data-act="panchor">${n.tp && n.tp.anchor === "twelve" ? "Show on the clock" : "Start dial at 12"}</button>` : ""}
+      <button data-act="psound">${n.tp && n.tp.sound === false ? "Sound: off" : "Sound: on"}</button>
+      ${I.t ? `<button data-act="trestart">Restart task</button>` : ""}
+      <button data-act="treset" title="Go back to the first task and clear every time">Start over (all tasks)</button>
+    </div>
   </div>`;
+}
+// In edit mode, switching a Timed note to Clock or Countdown makes the note tall enough to show it all
+function tvFit(n){
+  if (presenting || viewing || frozen || tvOf(n) === "list" || n.min) return;
+  const el = boardEl.querySelector(`.note[data-id="${n.id}"]`), body = el && el.querySelector(".note-body");
+  if (!body) return;
+  const over = body.scrollHeight - body.clientHeight, H = boardEl.clientHeight;
+  if (over <= 2 || !H) return;
+  const nh = Math.min(100 - n.y, n.h + (over + 6) / H * 100);
+  if (nh <= n.h) return;
+  n.h = Math.round(nh * 10) / 10; save(); renderNote(n);
 }
 function panelEl(n){
   const I = tInfo(n), tp = n.tp || (n.tp = {});
@@ -2403,6 +2420,7 @@ function panelEl(n){
   return el;
 }
 function renderPanel(n){
+  if (n.tp && n.tp.open) n.tp.open = false;   // the pop-out is retired; see renderPanels
   const old = boardEl.querySelector(`.tpanel[data-tp="${n.id}"]`);
   if (!(n.kind === "timed" && n.tp && n.tp.open && board().notes.includes(n))){ if (old) old.remove(); return; }
   const el = panelEl(n);
@@ -2411,7 +2429,10 @@ function renderPanel(n){
 }
 function renderPanels(){
   boardEl.querySelectorAll(".tpanel").forEach(p => p.remove());
-  board().notes.forEach(n => { if (n.kind === "timed" && n.tp && n.tp.open) boardEl.appendChild(panelEl(n)); });
+  // the separate pop-out timer is retired (Dec 2026): its view now shows inside the note
+  board().notes.forEach(n => {
+    if (n.kind === "timed" && n.tp && n.tp.open){ n.tp.open = false; n.tv = n.tp.view === "countdown" ? "count" : "clock"; renderNote(n); }
+  });
   tickTimed();
 }
 
@@ -3210,7 +3231,7 @@ function noteHTML(n, forPip){
         ${n.kind === "cards" && !forPip ? (fcFull.has(n.id) && !n.min
           ? `<button class="tool" data-act="fcfull" title="Exit full screen (Esc)" aria-label="Exit full screen">${ICON.shrink}</button>`
           : `<button class="tool" data-act="fcfull" title="Full screen" aria-label="Show flashcards full screen">${ICON.enlarge}</button>`) : ""}
-        ${n.kind === "timed" ? `<button class="tool t-timer" data-act="ttimer" title="${n.tp && n.tp.open ? "Close the pop-out timer" : "Pop out a bigger timer you can move"}" aria-label="${n.tp && n.tp.open ? "Close the pop-out timer" : "Pop out a bigger timer"}">${ICON.clock}</button>` : ""}
+        ${n.kind === "timed" ? `<button class="tool t-timer" data-act="ttimer" title="${tvOf(n) === "list" ? "Show the timer" : "Show the task list"}" aria-label="${tvOf(n) === "list" ? "Show the timer" : "Show the task list"}">${ICON.clock}</button>` : ""}
         <button class="tool t-edit" data-act="delete" title="Delete note" aria-label="Delete note">${ICON.trash}</button>
         <button class="tool" data-act="min" title="${n.min?"Expand":"Minimize to a bar"}" aria-label="${n.min?"Expand":"Minimize"}">${n.min?ICON.max:ICON.min}</button>
       </div>
@@ -3827,6 +3848,7 @@ function handleNoteAction(n, e, noteNode, inPip){
     const idx = li ? n.tasks.findIndex(x => x.id === li.dataset.task) : -1;
     const nt = timedAct(n, act, act === "tview" ? btn.dataset.v : idx);
     after();
+    if ((act === "tview" || act === "ttimer") && !inPip) requestAnimationFrame(() => tvFit(n));
     if (act === "tadd" && nt && !inPip){
       const el = boardEl.querySelector(`.note[data-id="${n.id}"] [data-task="${nt.id}"] .task-text`);
       if (el) el.focus();
