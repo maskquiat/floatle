@@ -1420,18 +1420,25 @@ body[data-feel="calm"] .board::before,body[data-feel="calm"] .board::after{anima
 .lk-bg small{font-weight:500;color:var(--muted)}
 
 /* Timed note "Show as": List, Clock or Countdown (n.tv). The class sees the same view in Present and on a sub's screen. */
-.tv-seg{display:flex;align-self:flex-start;background:rgba(255,255,255,.55);border-radius:999px;padding:2px;margin:0 0 .45em;font-size:.6em}
-.tv-seg button{border:0;background:none;border-radius:999px;padding:.35em .85em;min-height:2.2em;font:inherit;font-weight:700;color:#4B3A99;cursor:pointer}
+.tv-seg{display:inline-flex;align-self:flex-start;background:rgba(255,255,255,.55);border-radius:999px;padding:2px;margin:0 0 .35em;font-size:clamp(11px,.5em,14px);flex:0 0 auto}
+.tv-seg button{border:0;background:none;border-radius:999px;padding:.3em .8em;min-height:2.1em;font:inherit;font-weight:700;color:#4B3A99;cursor:pointer}
 .tv-seg button[aria-pressed="true"]{background:#4B3A99;color:#fff}
-.note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column}
-.tv-face{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:.45em;font-size:.62em;text-align:center;color:#1B2530}
-.tv-top{display:flex;flex-direction:column;align-items:center;gap:.1em;max-width:100%}
-.tv-face .tp-dial{flex:1 1 0;min-height:6em;width:auto;height:100%;max-width:100%;max-height:none;aspect-ratio:1}
-.tv-face .tp-big{font-size:min(6em,24cqw);margin-top:.1em}
-.tv-count{container-type:inline-size;justify-content:center}
-.tv-face .tp-bar{width:100%}
-.tv-face .tp-next{width:100%;max-width:28em;text-align:left}
+/* Clock and Countdown fill the note: everything is sized from the note's own width and height (container units) */
+.note.kind-timed .note-body:has(.tv-face){display:flex;flex-direction:column;overflow:hidden;container:tvbody / size}
+.tv-face{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.45em;text-align:center;color:#1B2530;font-size:clamp(10px,min(4.4cqw,3.3cqh),26px)}
+.tv-top{display:flex;flex-direction:column;align-items:center;gap:.05em;max-width:100%;flex:0 0 auto}
+.tv-face .tp-now{font-size:.8em}
+.tv-face .tp-task{font-size:1.3em}
+.tv-face .tp-dial{flex:1 1 0;min-height:0;height:100%;width:auto;max-width:100%;max-height:none;aspect-ratio:1;margin:0 auto}
+.tv-face .tp-read{flex:0 0 auto}
+.tv-face .tp-read b{font-size:2.3em}
+.tv-face .tp-big{font-size:min(5.5em,22cqw,24cqh);margin:0;flex:0 0 auto}
+.tv-face .tp-bar{width:100%;flex:0 0 auto;margin:.1em 0}
+.tv-face .tp-ctrl{flex:0 0 auto;font-size:.85em}
+.tv-face .tp-next{width:100%;max-width:30em;text-align:left;flex:0 0 auto}
 .tv-face .tp-sum{max-width:30em}
+@container tvbody (max-height:300px){ .tv-face .tp-next,.tv-face .tp-now{display:none} }
+@container tvbody (max-height:200px){ .tv-face .tp-ctrl button:not(.tp-play){display:none} }
 .tv-empty{opacity:.75;margin:1em}
 .tv-again{border:2px solid #4B3A99;background:#fff;color:#4B3A99;border-radius:999px;padding:.4em 1.1em;font:inherit;font-weight:700;cursor:pointer}
 [data-style="dark"] .tv-face{color:#F2F1EE}
