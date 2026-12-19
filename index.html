@@ -1342,6 +1342,66 @@ body.present .site-foot,body.viewing .site-foot{display:none}
 .ft-items .done .bx{background:#0F766E;border-color:#0F766E}
 .ft-items .done .lb{color:var(--muted);text-decoration:line-through}
 body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data-set="share"],body.ft-general .set-item[data-set="plan"],body.ft-general .set-item[data-set="reports"]{display:none !important}
+/* ---------- Board styles (b.style, or the account default state.style) and Feel (state.feel) ----------
+   The style is set on the board (#board, and the Float window's #pip) as data-style. Koi Pond is the
+   original look, so it has no rules here. Notes keep their own colors (--paper) in every style. */
+[data-style="glass"] .note{background:color-mix(in srgb,var(--paper) 70%,transparent);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.55);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 36px -8px rgba(0,0,0,.4)}
+[data-style="glass"] .note-head{border-bottom:1px solid rgba(255,255,255,.45)}
+[data-style="liquid"] .note{background:color-mix(in srgb,var(--paper) 66%,transparent);-webkit-backdrop-filter:blur(12px) saturate(190%);backdrop-filter:blur(12px) saturate(190%);border:1px solid rgba(255,255,255,.65);border-radius:26px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -10px 22px rgba(255,255,255,.12),0 18px 44px -10px rgba(0,25,45,.45)}
+[data-style="liquid"] .note-head{border-bottom:1px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));border-radius:25px 25px 0 0}
+[data-style="glass"] .resize,[data-style="liquid"] .resize{border-bottom-right-radius:18px}
+.board[data-boost="on"][data-style="glass"] .note,.board[data-boost="on"][data-style="liquid"] .note,#pip[data-boost="on"] .note{background:color-mix(in srgb,var(--paper) 96%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-style="clay"] .note{border-radius:26px;box-shadow:8px 10px 22px -4px rgba(0,0,0,.35),inset -6px -6px 14px rgba(0,0,0,.12),inset 6px 6px 14px rgba(255,255,255,.6)}
+[data-style="clay"] .note-head{border-bottom:0;padding-top:.7em}
+[data-style="clay"] .note-body{padding-bottom:1em}
+[data-style="clay"] .check{border-radius:50%;border-color:rgba(0,0,0,.35);box-shadow:inset 2px 2px 4px rgba(0,0,0,.18)}
+[data-style="clay"] .resize{border-bottom-right-radius:26px}
+[data-style="neu"] .note{border:3px solid #000;border-radius:0;box-shadow:6px 6px 0 #000;color:#000}
+[data-style="neu"] .note-head{border-bottom:3px solid #000}
+[data-style="neu"] .check{border:2.5px solid #000;border-radius:0}
+[data-style="neu"] .resize{border-bottom-right-radius:0;background:linear-gradient(135deg,transparent 50%,#000 50%)}
+[data-style="mesh"] .note{border:3px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(120deg,#FF8A4C,#FF5FA2,#6A5CFF,#2FD3C0) border-box;border-radius:16px;box-shadow:0 18px 40px -12px rgba(40,0,60,.5)}
+[data-style="mesh"] .resize{border-bottom-right-radius:13px}
+
+/* Feel: Lively = small pops and lifts; Playful = squishy and bouncy. Calm = none. Motion only answers
+   what the teacher touches, and never runs when the device asks for reduced motion. */
+@keyframes lkPop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes lkJelly{0%{transform:scale(1,1)}30%{transform:scale(1.3,.7)}45%{transform:scale(.85,1.15)}60%{transform:scale(1.08,.92)}75%{transform:scale(.97,1.03)}100%{transform:scale(1,1)}}
+@keyframes lkWobble{0%{transform:scale(1,1)}30%{transform:scale(1.03,.97)}55%{transform:scale(.985,1.015)}100%{transform:scale(1,1)}}
+@media (prefers-reduced-motion:no-preference){
+  body[data-feel="lively"] .note,body[data-feel="playful"] .note{transition:transform .22s cubic-bezier(.3,1.4,.5,1),box-shadow .22s}
+  body[data-feel="lively"] .note.dragging{transform:scale(1.02)}
+  body[data-feel="playful"] .note.dragging{transform:rotate(-1.5deg) scale(1.04)}
+  body[data-feel="lively"] .list li.pop .check{animation:lkPop .35s cubic-bezier(.3,1.6,.5,1)}
+  body[data-feel="playful"] .list li.pop .check{animation:lkJelly .6s ease}
+  body[data-feel="playful"] .list li.pop{animation:lkWobble .5s ease}
+  body[data-feel="playful"] .check:active{transform:scale(1.25,.8)}
+  body[data-feel="playful"] .note-head:active{transform:scale(1.01,.97)}
+  body[data-feel="lively"] .check:active{transform:scale(.9)}
+  .check{transition:transform .15s}
+}
+
+/* Board style window */
+.lk-panel{max-width:620px}
+.lk-sec{margin:1rem 0 0}
+.lk-sec h3{margin:0 0 .45rem;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lk-sec p{margin:.1rem 0 .5rem;font-size:.85rem;color:var(--muted)}
+.lk-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem}
+.lk-tile{display:flex;flex-direction:column;gap:.35rem;padding:.4rem;border:2px solid var(--line);border-radius:12px;background:var(--chrome);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.lk-tile:hover{border-color:var(--muted)}
+.lk-tile[aria-pressed="true"]{border-color:#EA580C;box-shadow:0 0 0 2px rgba(234,88,12,.25)}
+.lk-prev{position:relative;height:58px;border-radius:8px;display:grid;place-items:center;overflow:hidden}
+.lk-prev .note{position:static;width:64px;min-width:0;height:30px;min-height:0;display:block}
+.lk-row{display:flex;justify-content:space-between;align-items:center;gap:.3rem;font-size:.85rem;font-weight:600}
+.lk-row span:first-child{min-width:0;line-height:1.2}
+.lk-tag{flex:0 0 auto;font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#FFEDD5;color:#9A3412}
+.lk-tag.free{background:#DCFCE7;color:#166534}
+.lk-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--chrome-2)}
+.lk-seg button{min-height:2.6rem;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.lk-seg button[aria-pressed="true"]{background:var(--chrome);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.lk-switch{display:flex;align-items:center;gap:.6rem;font-weight:600;min-height:2.75rem;cursor:pointer}
+.lk-switch input{width:1.2rem;height:1.2rem}
+.lk-preview-note{margin-top:.6rem;font-size:.85rem;padding:.55rem .7rem;border-radius:10px;background:#FFF4EC;color:#7C2D12}
 </style>
 </head>
 <body>
@@ -1582,6 +1642,12 @@ body.ft-general #shareBtn,body.ft-general #repBtn,body.ft-general .set-item[data
     <div id="bgBody"></div>
   </div>
 </div>
+<div class="trash-wrap" id="lookWrap" hidden>
+  <div class="trash-panel lk-panel" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
+    <div class="trash-head"><h2 id="lookTitle">Board style</h2><button class="btn" id="lookClose">Done</button></div>
+    <div id="lookBody"></div>
+  </div>
+</div>
 <div class="trash-wrap" id="planWrap" hidden>
   <div class="trash-panel lp-panel" role="dialog" aria-modal="true" aria-labelledby="planTitle">
     <div class="trash-head"><h2 id="planTitle">Sub lesson plan</h2><button class="btn" id="planClose">Done</button></div>
@@ -1813,7 +1879,7 @@ function applySnapshot(json, pushTo){
   });
   next.active = cur.active;
   next.lessons = cur.lessons;   // Undo changes boards, never the saved-lessons library
-  ["tour", "planTour", "classroom", "checklist"].forEach(k => { next[k] = cur[k]; });   // or the tours and the classroom switch
+  ["tour", "planTour", "classroom", "checklist", "style", "feel", "boost"].forEach(k => { next[k] = cur[k]; });   // or the tours and the classroom switch
   setState(next);
   lastSnap = json; lastKind = "";
   persist(); render(); refocus(f);
@@ -2881,7 +2947,7 @@ function listBodyHTML(n, ed, forPip){
   const on = spotOn(n), t = on && spotTimer(n), cur = on ? spotCur(n) : -1;
   const lis = n.items.map((it, i) => {
     const done = t ? i < cur : it.done;
-    const cls = (done ? "done" : "") + (on ? (i === cur ? " sp-cur" : " sp-dim") : "");
+    const cls = (done ? "done" : "") + (on ? (i === cur ? " sp-cur" : " sp-dim") : "") + (done && it.id === popItem ? " pop" : "");
     return `<li class="${cls.trim()}" data-item="${it.id}"><button class="check" data-act="check" aria-label="${done?"Mark not done":"Mark done"}" aria-pressed="${done}">${ICON.check}</button><span class="item-text" contenteditable="${ed}">${esc(it.t)}</span>${
       i === cur ? `<span class="sp-now">NOW</span>${t ? `<span class="sp-prog" aria-hidden="true"><i></i></span>` : ""}` : ""}</li>`;
   }).join("");
@@ -3166,6 +3232,7 @@ function renderBoard(){
   document.body.classList.toggle("sub-draw", viewerDraw());
   if (inkMode && viewing && !viewerDraw()) setInk(false);   // the teacher turned drawing off
   boardEl.className = "board";
+  applyLook(b);
   paintBg(false);
   // Embedded videos and slides (in notes, or filling the board) keep playing while the board redraws:
   // their elements stay where they are and only their title bars are rebuilt. Everything else is redrawn.
@@ -3287,6 +3354,7 @@ function renderSettings(){
     <h3>Background</h3>
     <div class="bg-row">${Object.keys(BGS).map(k => `<button data-bg="${k}" aria-pressed="${b.bg===k && !showOf(b) && !b.backdrop}" title="${BGS[k]}" aria-label="${BGS[k]}" style="background:${BG_SWATCH[k]}"></button>`).join("")}</div>
     ${setItem("bg", "More backgrounds", { cls:"c-bg", hint:bgNote ? "Now: " + bgNote : "" })}
+    ${setItem("style", "Board style", { cls:"c-bg", hint:"Now: " + LOOKS[styleOf(b)].name + (b.style ? "" : " (my default)") + " &middot; Feel: " + feelOf() })}
     ${setItem("dup", "Duplicate")}
     ${setItem("expand", "Expand all notes")}
     ${setItem("collapse", "Minimize all notes")}
@@ -3389,6 +3457,7 @@ document.addEventListener("keydown", e => {
     if (!$("crawlWrap").hidden){ closeCrawlSet(); return; }
     if (!$("lateWrap").hidden){ closeLate(); return; }
     if (!$("bgWrap").hidden){ closeBg(); return; }
+    if (!$("lookWrap").hidden){ closeLook(); return; }
     if (!$("lessonWrap").hidden){ closeLessons(); return; }
     if (!$("planWrap").hidden){ closePlan(); return; }
     if (!$("lpSide").hidden){ closeLpSide(); $("planBtn").focus(); return; }
@@ -3491,6 +3560,7 @@ $("setMenu").addEventListener("click", e => {
   if (act === "lessonsave"){ toggleMenu($("setBtn"), $("setMenu"), false); quickSaveLesson(); return; }
   if (act === "plan"){ toggleMenu($("setBtn"), $("setMenu"), false); openPlan(); return; }
   if (act === "bg"){ toggleMenu($("setBtn"), $("setMenu"), false); openBg(b.backdrop ? "slides" : null); return; }
+  if (act === "style"){ toggleMenu($("setBtn"), $("setMenu"), false); openLook(); return; }
   if (act === "inkclear"){ toggleMenu($("setBtn"), $("setMenu"), false); b.ink = []; save(); renderInkLayer(); toast("Drawing cleared from " + b.name + ".", undo); return; }
   if (act === "share"){ toggleMenu($("setBtn"), $("setMenu"), false); openShare(); return; }
   if (act === "sched"){ toggleMenu($("setBtn"), $("setMenu"), false); openSched(); return; }
@@ -3620,7 +3690,7 @@ function handleNoteAction(n, e, noteNode, inPip){
   else if (act === "bigger"){ n.s = Math.min(3, +((n.s||1) + 0.15).toFixed(2)); }
   else if (act === "check"){
     const li = btn.closest("[data-item]"); const it = n.items.find(i => i.id === li.dataset.item);
-    if (it) it.done = !it.done;
+    if (it){ it.done = !it.done; popItem = it.done ? it.id : ""; setTimeout(() => { if (popItem === it.id) popItem = ""; }, 700); }
   }
   else if (TACTS.has(act) && n.kind === "timed"){
     const li = btn.closest("[data-task]");
@@ -4378,7 +4448,7 @@ let imgTarget = null;                      // an empty Image note the next paste
 let pickTarget = null;                     // the note "Choose an image" was clicked in
 
 function modalOpen(){
-  return !$("auth").hidden || !$("trashWrap").hidden || !$("shareWrap").hidden || !$("leaveWrap").hidden || !$("repWrap").hidden || !$("imgView").hidden || !$("schedWrap").hidden || !$("crawlWrap").hidden || !$("lateWrap").hidden || !$("bgWrap").hidden || !$("lessonWrap").hidden || !$("planWrap").hidden;
+  return !$("auth").hidden || !$("trashWrap").hidden || !$("shareWrap").hidden || !$("leaveWrap").hidden || !$("repWrap").hidden || !$("imgView").hidden || !$("schedWrap").hidden || !$("crawlWrap").hidden || !$("lateWrap").hidden || !$("bgWrap").hidden || !$("lookWrap").hidden || !$("lessonWrap").hidden || !$("planWrap").hidden;
 }
 function imageBodyHTML(n, forPip){
   const tapZoom = !forPip && ((presenting || frozen) || viewing);
@@ -4802,6 +4872,8 @@ function renderPip(){
   }
   root.innerHTML = "";
   root.style.setProperty("--ps", scale);
+  root.dataset.style = styleOf(b); root.dataset.boost = boostOn() ? "on" : "off";
+  pd.body.dataset.feel = feelOf();
   const pct = pd.getElementById("pipPct"); if (pct) pct.textContent = Math.round(scale * 100) + "%";
   const ub = pd.getElementById("pipUndo"); if (ub) ub.disabled = !undoStack.length;
   pd.querySelector('[data-pact="smaller"]')?.toggleAttribute("disabled", scale <= PIP_MIN);
@@ -4889,6 +4961,7 @@ const lastShared = {};
 let shareCanvas = null;
 const shareData = b => {
   const c = JSON.parse(JSON.stringify(b)); delete c.shareCode; delete c.keptCode;
+  c.style = styleOf(b); c.feel = feelOf(); c.boost = !!state.boost;   // the sub sees the board as the teacher styled it
   if (planOn(c)) c.planInfo = schoolInfo();   // the teacher's name and school numbers for the sub's copy of the plan
   else {                                      // plan off for subs: its notes and step directions stay private
     if (c.plan) delete c.plan.notes;
@@ -9701,6 +9774,107 @@ function ftSetAct(act){
   return true;
 }
 function ftMode(){ document.body.classList.toggle("ft-general", state.classroom === false); }
+
+
+/* ---------- Board styles and Feel (added Dec 2026) ----------
+   Two levels of style: the account default (state.style) and an optional style on each board (b.style;
+   missing = follow the default). Feel (state.feel: calm | lively | playful) and Projector boost
+   (state.boost) are account settings that work with every style.
+   Koi Pond and Neubrutalism are free; the other four are Pro. A free teacher can preview a Pro style on
+   the open board while the Board style window is open; it isn't saved. If Pro ends, boards set to a Pro
+   style show Koi Pond until Pro comes back (the choice stays saved).
+   A shared board carries its resolved style, feel and boost (see shareData), so the sub sees what the
+   teacher designed. Saved on the account with the boards. */
+const LOOKS = {
+  koi:    { name:"Koi Pond", pro:false, bg:"#1F5470" },
+  neu:    { name:"Neubrutalism", pro:false, bg:"#FDF3D8" },
+  glass:  { name:"Glass", pro:true, bg:"radial-gradient(at 15% 20%,#FF7A3D 0,transparent 55%),radial-gradient(at 85% 45%,#2FB3A8 0,transparent 55%),radial-gradient(at 40% 100%,#E05297 0,transparent 55%),#0D2436" },
+  clay:   { name:"Clay", pro:true, bg:"#ECE6FB" },
+  liquid: { name:"Liquid Glass", pro:true, bg:"linear-gradient(160deg,#1B4F72 0%,#2A8A8A 50%,#F08A4B 100%)" },
+  mesh:   { name:"Gradient Mesh", pro:true, bg:"radial-gradient(at 12% 18%,#FF8A4C 0,transparent 50%),radial-gradient(at 85% 10%,#FF5FA2 0,transparent 45%),radial-gradient(at 70% 90%,#2FD3C0 0,transparent 50%),radial-gradient(at 20% 90%,#6A5CFF 0,transparent 55%),#3B1D5E" }
+};
+const FEELS = { calm:"No motion. Best when students are easily distracted.", lively:"Small pops and lifts when you check things off or move notes.", playful:"Squishy, bouncy controls. Notes wobble when you touch them." };
+let lookPreview = "";       // a Pro style a free teacher is trying on (never saved)
+let popItem = "";           // the agenda item just checked, so only its checkbox animates
+const lookOk = k => !!LOOKS[k] && (viewing || !LOOKS[k].pro || isPro());
+function defaultLook(){ return LOOKS[state.style] ? state.style : "koi"; }
+function styleOf(b){
+  if (!b) return "koi";
+  if (lookPreview && b === board() && !$("lookWrap").hidden) return lookPreview;
+  const k = b.style && LOOKS[b.style] ? b.style : defaultLook();
+  return lookOk(k) ? k : "koi";
+}
+function feelOf(){ const f = state.feel || board().feel; return FEELS[f] ? f : "lively"; }
+function boostOn(){ return !!(state.boost || board().boost); }
+function applyLook(b){
+  boardEl.dataset.style = styleOf(b);
+  boardEl.dataset.boost = boostOn() && (presenting || viewing) ? "on" : "off";
+  document.body.dataset.feel = feelOf();
+}
+function lookTile(k, pressed, data, sub){
+  const L = LOOKS[k], tag = L.pro ? `<span class="lk-tag">Pro</span>` : `<span class="lk-tag free">Free</span>`;
+  return `<button type="button" class="lk-tile" data-lk="${data}" data-k="${k}" aria-pressed="${pressed}">
+    <span class="lk-prev" data-style="${k}" style="background:${L.bg}" aria-hidden="true"><span class="note" style="--paper:${COLORS.rose}"></span></span>
+    <span class="lk-row"><span>${esc(sub || L.name)}</span>${sub ? "" : tag}</span></button>`;
+}
+function renderLook(){
+  const b = board(), own = b.style && LOOKS[b.style] ? b.style : "", def = defaultLook();
+  const shown = lookPreview || own;
+  $("lookBody").innerHTML = `
+    <section class="lk-sec"><h3>This board: ${esc(b.name)}</h3>
+      <p>Give this board its own look, or let it follow your default.</p>
+      <div class="lk-tiles">
+        <button type="button" class="lk-tile" data-lk="board" data-k="" aria-pressed="${!shown}">
+          <span class="lk-prev" data-style="${def}" style="background:${LOOKS[def].bg}" aria-hidden="true"><span class="note" style="--paper:${COLORS.rose}"></span></span>
+          <span class="lk-row"><span>My default (${esc(LOOKS[def].name)})</span></span></button>
+        ${Object.keys(LOOKS).map(k => lookTile(k, shown === k, "board")).join("")}
+      </div>
+      ${lookPreview ? `<div class="lk-preview-note">You're previewing ${esc(LOOKS[lookPreview].name)} on this board. Pro styles come with Floatle Pro. <a href="/pricing/" target="_blank" rel="noopener">See Pro</a></div>` : ""}
+    </section>
+    <section class="lk-sec"><h3>My default style</h3>
+      <p>Every board set to "My default" uses this, and so do new boards.</p>
+      <div class="lk-tiles">${Object.keys(LOOKS).map(k => lookTile(k, def === k, "def")).join("")}</div>
+    </section>
+    <section class="lk-sec"><h3>Feel</h3>
+      <div class="lk-seg" role="group" aria-label="Feel">${Object.keys(FEELS).map(f => `<button type="button" data-lk="feel" data-k="${f}" aria-pressed="${feelOf() === f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div>
+      <p style="margin-top:.45rem">${FEELS[feelOf()]} Follows your device's reduce-motion setting.</p>
+    </section>
+    <section class="lk-sec"><h3>Projector</h3>
+      <label class="lk-switch"><input type="checkbox" data-lk="boost" ${state.boost ? "checked" : ""}>Projector boost</label>
+      <p>In Present mode and on a sub's screen, glass notes turn solid so the text reads from the back of the room.</p>
+    </section>`;
+}
+function openLook(){ lookPreview = ""; renderLook(); $("lookWrap").hidden = false; setTimeout(() => $("lookClose").focus(), 30); track("board_style_opened", {}); }
+function closeLook(){ const had = !!lookPreview; lookPreview = ""; $("lookWrap").hidden = true; if (had) renderBoard(); renderSettings(); }
+$("lookClose").addEventListener("click", closeLook);
+$("lookWrap").addEventListener("click", e => {
+  if (e.target === $("lookWrap")){ closeLook(); return; }
+  const t = e.target.closest("button[data-lk]"); if (!t) return;
+  const k = t.dataset.k, b = board();
+  if (t.dataset.lk === "board"){
+    if (k && LOOKS[k].pro && !isPro()){
+      lookPreview = k; renderBoard(); renderLook(); renderPip();
+      track("upgrade_prompt_shown", { reason:"Board style preview", style:k }); return;
+    }
+    lookPreview = "";
+    if (k) b.style = k; else delete b.style;
+    save(); render(); renderPip(); renderLook();
+    track("board_style_set", { level:"board", style:k || "default" });
+  } else if (t.dataset.lk === "def"){
+    if (LOOKS[k].pro && !isPro()){ proToast("Pro styles"); return; }
+    state.style = k; persist(); render(); renderPip(); renderLook();
+    track("board_style_set", { level:"default", style:k });
+  } else if (t.dataset.lk === "feel"){
+    state.feel = k; persist(); applyLook(b); renderLook();
+    track("board_feel_set", { feel:k });
+  }
+});
+$("lookWrap").addEventListener("change", e => {
+  if (e.target.dataset.lk !== "boost") return;
+  state.boost = e.target.checked; persist(); render(); renderPip(); renderLook();
+  track("projector_boost_set", { on:state.boost });
+});
+SET_ICON.style = '<rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><path d="M14 17.5c0-2 1.6-3.5 3.5-3.5S21 15.5 21 17.5 19.4 20 17.5 20 14 19.5 14 17.5z"/>';
 
 var CRAWL_READY = true;
 
