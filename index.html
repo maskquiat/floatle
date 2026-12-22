@@ -3126,13 +3126,13 @@ const MAT_NAME = Object.fromEntries(MATS);
    A board can show Floatle's own words (note titles and Materials picture labels) in the language a world
    language class is learning. What the teacher types is never translated, and the teacher's menus stay in
    English. Each list was checked by a teacher of that language (Dec 2026); a language goes live only after
-   its teacher has checked it. b.lang = "es" | "zh" | "fr"; b.langEn = also show English underneath;
+   its teacher has checked it. b.lang = "es" | "zh" | "fr" | "it"; b.langEn = also show English underneath;
    b.langNoPy = hide pinyin (pinyin shows by default); b.dictEn = Dictionary notes also show the English meaning. */
 const LANGS = {
   es:{ name:"Español", live:true, wk:"es", heads:["Español"] },
   zh:{ name:"中文 (简体)", live:true, wk:"zh", heads:["汉语", "漢語", "中文", "汉字", "漢字"] },
   fr:{ name:"Français", live:true, wk:"fr", heads:["Français"] },
-  it:{ name:"Italiano", live:false, wk:"it", heads:["Italiano"] }
+  it:{ name:"Italiano", live:true, wk:"it", heads:["Italiano"] }
 };
 // note titles, by note type. [word, pinyin] for Chinese.
 const LANG_TITLES = {
@@ -3145,7 +3145,10 @@ const LANG_TITLES = {
     document:["文档","wéndàng"], embed:["幻灯片或视频","huàndēngpiàn huò shìpín"], links:["链接","liànjiē"] },
   fr:{ objective:"L'objectif", donow:"À faire maintenant", agenda:"L'agenda d'aujourd'hui", homework:"Les devoirs", reminder:"Le rappel", list:"Check-list",
     materials:"Le matériel", note:"Note", timed:"Chronométré", flashcards:"Les flashcards", dictionary:"Le dictionnaire", draw:"Un dessin", table:"Le tableau",
-    image:"L'image", document:"Le document", embed:"Les diapos ou les vidéos", links:"Les liens" }
+    image:"L'image", document:"Le document", embed:"Les diapos ou les vidéos", links:"Les liens" },
+  it:{ objective:"Obiettivo", donow:"Fare adesso", agenda:"Programma della lezione", homework:"Compiti", reminder:"Promemoria", list:"Elenco da fare",
+    materials:"Materiali", note:"Nota", timed:"A tempo", flashcards:"Scheda didattica", dictionary:"Dizionario", draw:"Disegno", table:"Tabella",
+    image:"Immagine", document:"Documento", embed:"Slide o video", links:"Link" }
 };
 // Materials picture labels, by picture
 const LANG_MATS = {
@@ -3164,7 +3167,12 @@ const LANG_MATS = {
     "project-materials":"Les matériaux pour le projet", scissors:"Les ciseaux", glue:"La colle", ruler:"La règle", "graph-paper":"Le papier quadrillé",
     paint:"La peinture", "paint-brush":"Le pinceau", gloves:"Les gants", notebook:"Le cahier", folder:"La chemise", binder:"Le classeur", planner:"L'agenda",
     textbook:"Le livre", "reading-book":"Le livre de lecture", handout:"Le document", "index-cards":"Les cartes", calculator:"La calculatrice",
-    laptop:"L'ordinateur portable", tablet:"La tablette", headphones:"Le casque", "headphone-adapter":"L'adaptateur pour casque" }
+    laptop:"L'ordinateur portable", tablet:"La tablette", headphones:"Le casque", "headphone-adapter":"L'adaptateur pour casque" },
+  it:{ pencil:"Matita", pen:"Penna", highlighter:"Evidenziatore", "colored-pencils":"Matite colorate", markers:"Pennarelli",
+    "project-materials":"Materiale per il progetto", scissors:"Forbici", glue:"Colla", ruler:"Righello", "graph-paper":"Carta quadrettata",
+    paint:"Colori", "paint-brush":"Pennello", gloves:"Guanti", notebook:"Quaderno", folder:"Cartellina", binder:"Raccoglitore", planner:"Diario",
+    textbook:"Libro di testo", "reading-book":"Libro da leggere", handout:"Foglietto", "index-cards":"Cartoncini", calculator:"Calcolatrice",
+    laptop:"Laptop", tablet:"Tablet", headphones:"Cuffie", "headphone-adapter":"Adattatore per cuffie" }
 };
 function langOf(b){ b = b || board(); return b && LANGS[b.lang] && LANGS[b.lang].live ? b.lang : ""; }
 // the small line under a translated word: pinyin and/or English
